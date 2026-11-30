@@ -190,9 +190,10 @@
     const receitaBruta = reforma ? R - regP.debito : R;
     const anual = receitaBruta * 12;
     const fracExcesso = anual > P.LC224.limiteAnual ? 1 - P.LC224.limiteAnual / anual : 0;
-    const fatorCsll224 = (ano === 2026 && meses === 12) ? (12 - P.LC224.inicioCsll2026 + 1) / 12 : 1;
-    const pIR = cfg.pIR * (1 + P.LC224.acrescimo * fracExcesso);
-    const pCS = cfg.pCS * (1 + P.LC224.acrescimo * fracExcesso * fatorCsll224);
+    const acrIR = P.acrescimoPresuncao(ano, 'IRPJ', meses);
+    const acrCS = P.acrescimoPresuncao(ano, 'CSLL', meses);
+    const pIR = cfg.pIR * (1 + acrIR * fracExcesso);
+    const pCS = cfg.pCS * (1 + acrCS * fracExcesso);
     const baseIR = receitaBruta * pIR;
     const baseCS = receitaBruta * pCS;
     const irpjP = P.IRPJ.aliquota * baseIR;
@@ -200,7 +201,10 @@
     const csllP = P.CSLL * baseCS;
     const linhasP = [linha('Lucro antes dos impostos', brl(R) + ' × ' + pct(e.margem || 0), antes, 'Informado')];
     if (reforma) linhasP.push(linha('Receita bruta (sem CBS/IBS)', brl(R) + ' − ' + brl(regP.debito), receitaBruta, 'LC 214/2025, art. 12; PREMISSA: mesmo preço total ao cliente'));
-    if (fracExcesso > 0) linhasP.push(linha('Acréscimo da LC 224/2025', '+10% na presunção sobre ' + pct(fracExcesso) + ' da receita (parte acima de R$ 5 mi/ano)' + (fatorCsll224 < 1 ? '; CSLL só a partir de abril' : ''), fracExcesso, 'LC 224/2025, art. 4º, § 4º, VII e § 5º'));
+    if (fracExcesso > 0) linhasP.push(linha('Acréscimo na presunção (LC 224/2025 e LC 239/2026)',
+      'IRPJ +' + pct(acrIR) + ' e CSLL +' + pct(acrCS) + ' na presunção sobre ' + pct(fracExcesso) + ' da receita (parte acima de R$ 5 mi/ano)' +
+      (ano === 2026 && meses === 12 ? '; CSLL só a partir de abril' : ano === 2027 && meses === 12 ? '; CSLL a 10% em jan. e fev., 20% a partir de março' : ''),
+      fracExcesso, ano >= 2027 ? 'LC 224/2025, art. 4º, § 4º, VII e § 5º, com a redação da LC 239/2026' : 'LC 224/2025, art. 4º, § 4º, VII e § 5º'));
     linhasP.push(linha('IRPJ 15%', brl(receitaBruta) + ' × presunção ' + pct(pIR) + ' × 15%', irpjP, 'Lei 9.249/1995, arts. 3º e 15', 'IRPJ'));
     linhasP.push(linha('IRPJ adicional 10%', '(' + brl(baseIR) + ' − R$ 20.000) × 10%', adicP, 'Lei 9.249/1995, art. 3º, § 1º', 'IRPJ'));
     linhasP.push(linha('CSLL 9%', brl(receitaBruta) + ' × presunção ' + pct(pCS) + ' × 9%', csllP, 'Lei 9.249/1995, art. 20; Lei 7.689/1988, art. 3º', 'CSLL'));

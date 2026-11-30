@@ -119,7 +119,19 @@
   // Acréscimo de 10% nos percentuais de presunção sobre a receita que passar de R$ 5 mi no ano.
   // Fonte: LC 224/2025, art. 4º, § 4º, VII e § 5º; efeitos: IRPJ desde 1º/1/2026 e CSLL desde 1º/4/2026 (art. de vigência)
   // PREMISSA: "acréscimo de 10%" lido como relativo (8% vira 8,8%; 32% vira 35,2%).
-  const LC224 = {acrescimo: 0.10, limiteAnual: 5000000, inicioCsll2026: 4};
+  // LC 239/2026 (24/11/2026) dobrou o acréscimo para 20%: IRPJ desde 1º/1/2027 e CSLL desde 1º/3/2027
+  // (primeiro dia do quarto mês após a publicação). Até lá, 10%.
+  const LC224 = {acrescimo: 0.10, acrescimoLc239: 0.20, limiteAnual: 5000000, inicioCsll2026: 4, inicioCsll2027: 3};
+  // Acréscimo efetivo no ano. Simulação anual (meses = 12) pondera os meses de cada percentual;
+  // simulação de um mês usa o percentual em vigor a partir de abril/2026 e março/2027 (PREMISSA).
+  function acrescimoPresuncao(ano, tributo, meses) {
+    const anual = meses === 12;
+    if (ano < 2026) return 0;
+    if (tributo === 'IRPJ') return ano >= 2027 ? LC224.acrescimoLc239 : LC224.acrescimo;
+    if (ano === 2026) return anual ? LC224.acrescimo * (12 - LC224.inicioCsll2026 + 1) / 12 : LC224.acrescimo;
+    if (ano === 2027 && anual) return (LC224.acrescimo * (LC224.inicioCsll2027 - 1) + LC224.acrescimoLc239 * (12 - LC224.inicioCsll2027 + 1)) / 12;
+    return LC224.acrescimoLc239;
+  }
 
   // RET da incorporação: 4% = IRPJ 1,26% + CSLL 0,66% + PIS 0,37% + COFINS 1,71%. Fonte: Lei 10.931/2004, arts. 4º e 8º
   // A partir de 2027 a parcela de PIS/COFINS (2,08%) vira CBS/IBS no RET de transição.
@@ -242,7 +254,7 @@
   return {
     ANOS, LIMITE_SIMPLES, SUBLIMITE, SIMPLES_FAIXAS, AJUSTE_NOMINAL_6A_2027_2028, PARTILHA_2026,
     IBS_NO_DAS_2027_2028, CBS_6A_FAIXA_2027_2028, TRANSICAO_ICMS_ISS, TETO_ISS_DAS, FATOR_R_MINIMO,
-    IRPJ, CSLL, PIS_COFINS_CUMULATIVO, PIS_COFINS_NAO_CUMULATIVO, CPP, LC224, RET, ATIVIDADES,
+    IRPJ, CSLL, PIS_COFINS_CUMULATIVO, PIS_COFINS_NAO_CUMULATIVO, CPP, LC224, acrescimoPresuncao, RET, ATIVIDADES,
     REFERENCIA_CBS_IBS, CRONOGRAMA_CBS_IBS, INICIO_OPCAO_FORA_DAS,
     IRPF_MENSAL, REDUCAO_MENSAL, IRPF_ANUAL, REDUCAO_ANUAL, DESCONTO_SIMPLIFICADO_MENSAL, DEDUCAO_DEPENDENTE_MENSAL,
     INSS_PRO_LABORE, RETENCAO_DIVIDENDOS, IRPFM, LIMITE_CARGA_PJ_PF,

@@ -122,9 +122,9 @@
   function irpjPresumido(linhas, receitaBase, presIR, presCS, limiteAdicional, ano, rotulo) {
     const anual = receitaBase * (limiteAdicional === 60000 ? 1 : 12);
     const frac = anual > P.LC224.limiteAnual ? 1 - P.LC224.limiteAnual / anual : 0;
-    const pIR = presIR * (1 + P.LC224.acrescimo * frac);
-    const pCS = presCS * (1 + P.LC224.acrescimo * frac);
-    if (frac > 0) linhas.push(linha('Acréscimo da LC 224/2025', '+10% na presunção sobre a receita acima de R$ 5 mi no ano', frac, 'LC 224/2025, art. 4º, § 4º, VII e § 5º'));
+    const pIR = presIR * (1 + P.acrescimoPresuncao(ano, 'IRPJ', 1) * frac);
+    const pCS = presCS * (1 + P.acrescimoPresuncao(ano, 'CSLL', 1) * frac);
+    if (frac > 0) linhas.push(linha('Acréscimo na presunção (LC 224/2025 e LC 239/2026)', '+' + pct(P.acrescimoPresuncao(ano, 'IRPJ', 1)) + ' na presunção sobre a receita acima de R$ 5 mi no ano', frac, 'LC 224/2025, art. 4º, § 4º, VII e § 5º'));
     const baseIR = receitaBase * pIR;
     const irpj = 0.15 * baseIR, adic = 0.10 * Math.max(0, baseIR - limiteAdicional), csll = 0.09 * receitaBase * pCS;
     linhas.push(linha('IRPJ 15%', brl(receitaBase) + ' × presunção ' + pct(pIR) + ' × 15%', irpj, 'Lei 9.249/1995, arts. 3º e 15', 'IRPJ'));

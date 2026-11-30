@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
 const itens = [...menu.matchAll(/\{id: '([\w-]+)', titulo: '[^']*'(?:, resumo: '[^']*')?, a: \{([^}]*)\}/g)].map(m => ({id: m[1], a: m[2]}));
 
 test('menu tem as 7 seções e ids únicos', () => {
-  assert.strictEqual((menu.match(/titulo: '[^']*', itens: \[/g) || []).length, 7);
+  assert.strictEqual((menu.match(/, itens: \[/g) || []).length, 7);
   assert.strictEqual(new Set(itens.map(i => i.id)).size, itens.length);
 });
 test('cada item aponta para uma calculadora, modo ou aba que existe', () => {

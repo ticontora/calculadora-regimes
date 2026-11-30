@@ -227,6 +227,18 @@
       e.preventDefault(); const n = bs[(k + d + bs.length) % bs.length]; n.focus(); n.click();
     });
     desenharHome();
+    // logo: volta à apresentação
+    $('marca-intro').addEventListener('click', e => {
+      e.preventDefault();
+      atual = null; fecharGaveta();
+      history.replaceState(null, '', location.pathname + location.search);
+      window.mostrarModo(null); marcar();
+      const intro = $('intro');
+      $('app').hidden = true;
+      intro.classList.remove('saindo'); intro.hidden = false;
+      window.scrollTo(0, 0);
+      $('btn-entrar').focus();
+    });
     $('mn-busca-gaveta').addEventListener('input', e => filtrar(e.target, gav));
     // aba da Societária trocada à mão: acompanha no menu
     document.querySelectorAll('#main-co [data-aba]').forEach(b => b.addEventListener('click', () => {

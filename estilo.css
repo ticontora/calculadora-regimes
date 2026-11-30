@@ -14,6 +14,9 @@ button{font:inherit}
 /* Topo */
 .topo{background:var(--ink);color:#fff;border-bottom:3px solid var(--gold)}
 .topo-in{max-width:1080px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.marca{display:block;border-radius:10px;flex:none}
+.marca:hover svg{box-shadow:0 0 0 2px var(--gold)}
+.marca:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .marca svg{width:40px;height:40px;display:block;border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.15)}
 .titulo{flex:1 1 260px;min-width:0}
 .topo h1{color:#fff;font-size:19px;margin:0}

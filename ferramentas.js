@@ -463,6 +463,95 @@
         blocos: [{titulo: 'Evolução do patrimônio (valores de hoje)', grafico: {series: [{nome: 'Patrimônio', pontos: r.evolucao.map(x => [x.idade, x.patrimonio])}], eixoX: 'idade'}}]};
     }});
 
+  /* ====================== REGIMES (sobre o motor da Calculadora Geral) ====================== */
+  const R = M.regimes;
+  const ATIV = [['comercio', 'Comércio (Anexo I)'], ['industria', 'Indústria (Anexo II)'], ['servicos', 'Serviços (Anexo III)'], ['servicos4', 'Serviços (Anexo IV)'], ['servicos5', 'Serviços com Fator R (Anexo III ou V)']];
+  const COMPRADOR = [['pf', 'Consumidor final / não contribuinte'], ['pj_real', 'Empresa do Lucro Real'], ['pj_presumido', 'Empresa do Lucro Presumido'], ['pj_simples_regular', 'Empresa do Simples Híbrido']];
+  const camposRegimes = [
+    {id: 'atividade', r: 'Atividade', t: 'sel', p: 'comercio', o: ATIV},
+    {id: 'receita', r: 'Faturamento mensal', t: 'moeda', p: 100000},
+    {id: 'folha', r: 'Folha mensal (com pró-labore)', t: 'moeda', p: 15000},
+    {id: 'margem', r: 'Lucro antes dos impostos (% do faturamento)', t: 'pct', p: 0.20},
+    {id: 'compras', r: 'Compras com crédito (% do faturamento)', t: 'pct', p: 0.40},
+    {id: 'icms', r: 'ICMS nas vendas', t: 'pct', p: 0.18, se: v => v.atividade === 'comercio' || v.atividade === 'industria'},
+    {id: 'iss', r: 'ISS', t: 'pct', p: 0.05, se: v => !(v.atividade === 'comercio' || v.atividade === 'industria')},
+    {id: 'fatorR', r: 'Atividade sujeita ao Fator R', t: 'chk', p: true, se: v => v.atividade === 'servicos5'},
+    {id: 'comprador', r: 'Quem compra de você', t: 'sel', p: 'pf', o: COMPRADOR},
+    {id: 'reducaoCbsIbs', r: 'Redução de CBS/IBS da atividade', t: 'sel', p: '0', o: REDUCOES.filter(x => x[0] !== '0.4' && x[0] !== '1')},
+    {id: 'encargos', r: 'Encargos além da CPP de 20%', t: 'pct', p: 0.078, d: 'RAT/FAP e terceiros (Presumido e Real)'}
+  ];
+  const entradaRegimes = (v, ano) => ({atividade: v.atividade, receita: v.receita, folha: v.folha, margem: v.margem, compras: v.compras, icms: v.icms, iss: v.iss, fatorR: v.fatorR,
+    ano: ano, meses: 1, referencia: ref(v), comprador: v.comprador, reducaoCbsIbs: +v.reducaoCbsIbs || 0, encargos: v.encargos});
+
+  F.push({id: 'planejamento', g: 'empresa', titulo: 'Planejamento tributário (4 regimes)', resumo: 'Lucro Real, Lucro Presumido, Simples Nacional e Simples Híbrido lado a lado, ano a ano até 2033, e o mais econômico.',
+    campos: [{id: 'ano', r: 'Ano', t: 'sel', p: '2027', o: ANOS}].concat(camposRegimes, CAMPOS_REF),
+    calcular: v => {
+      const r = R.calcular(entradaRegimes(v, +v.ano));
+      const ord = R.ORDEM.filter(k => k !== 'ret');
+      const melhor = r.ranking[0] ? r.regimes[r.ranking[0]] : null;
+      const anos = P.ANOS.map(a => R.calcular(entradaRegimes(v, a)));
+      return {kpis: [melhor ? kp('Mais econômico em ' + v.ano, melhor.nome, 'tributos de ' + brl(melhor.total) + ' por mês (' + pct(melhor.efetiva) + ')', true) : kp('Resultado', '—'),
+        kp('Anexo do Simples', r.anexo || '—', r.faixa ? r.faixa.faixa + 'ª faixa, efetiva ' + pct(r.faixa.efetiva) : ''),
+        r.fatorR != null ? kp('Fator R', pct(r.fatorR)) : null].filter(Boolean),
+        avisos: (r.avisos || []).concat(['Mesma base da Calculadora Geral Tributária; para sócios, distribuição de lucros e PDF, abra a Calculadora Geral.']),
+        blocos: [
+          {titulo: 'Comparação em ' + v.ano + ' (por mês)', tabela: {cab: ['Regime', 'Tributos', 'Carga', 'Lucro depois dos tributos', 'Crédito para o comprador'], num: [1, 2, 3, 4],
+            linhas: ord.map(k => { const x = r.regimes[k]; return x.elegivel ? [x.nome + (r.ranking[0] === k ? ' (menor carga)' : ''), brl(x.total), pct(x.efetiva), brl(x.sobra), brl(x.creditoComprador || 0)] : [x.nome, 'não se aplica', '—', '—', x.motivo || '']; })}},
+          {titulo: 'Tributos por mês de 2026 a 2033', tabela: {cab: ['Ano'].concat(ord.map(k => R.NOMES[k])), num: [1, 2, 3, 4],
+            linhas: anos.map(a => [String(a.ano)].concat(ord.map(k => a.regimes[k].elegivel ? brl(a.regimes[k].total) : '—')))}}]};
+    }});
+
+  F.push({id: 'simplesHibrido', g: 'empresa', titulo: 'Simples integral × Simples Híbrido', resumo: 'CBS/IBS dentro do DAS ou por fora: quanto a empresa paga e quanto de crédito o cliente PJ aproveita, de 2027 a 2033.',
+    campos: camposRegimes.map(c => c.id === 'comprador' ? Object.assign({}, c, {p: 'pj_real'}) : c).concat(CAMPOS_REF),
+    calcular: v => {
+      const anos = P.ANOS.filter(a => a >= 2027).map(a => R.calcular(entradaRegimes(v, a)));
+      const r = anos[0];
+      const s = r.regimes.simples, h = r.regimes.simplesFora;
+      if (!s.elegivel) return {erro: 'A empresa não pode optar pelo Simples: ' + (s.motivo || 'atividade vedada ou receita acima do limite') + '.'};
+      const toma = R.COMPRADOR_TOMA_CREDITO.includes(v.comprador);
+      const custoCliente = x => toma ? (+v.receita - (x.creditoComprador || 0)) : +v.receita;
+      const melhorEmpresa = s.total <= h.total ? 'integral' : 'híbrido';
+      return {kpis: [kp('Tributos em 2027', 'Integral ' + brl(s.total), 'Híbrido ' + brl(h.total), true),
+        kp('Crédito para o cliente', 'Integral ' + brl(s.creditoComprador || 0), 'Híbrido ' + brl(h.creditoComprador || 0)),
+        kp('Custo líquido para o cliente', 'Integral ' + brl(custoCliente(s)), 'Híbrido ' + brl(custoCliente(h)))],
+        avisos: ['Para a empresa, o Simples ' + melhorEmpresa + ' paga menos em 2027. ' + (toma ? 'Seu cliente toma crédito: o Híbrido deixa a compra ' + brl(custoCliente(s) - custoCliente(h)) + ' mais barata para ele por mês.' : 'Seu cliente não toma crédito: o crédito do Híbrido não tem valor para ele.'),
+          'A opção pelo Híbrido é semestral, feita no Portal do Simples (LC 214/2025, art. 41, § 3º e § 4º).'],
+        blocos: [{titulo: 'Ano a ano (por mês)', tabela: {cab: ['Ano', 'Integral: tributos', 'Integral: crédito ao cliente', 'Híbrido: tributos', 'Híbrido: crédito ao cliente'], num: [1, 2, 3, 4],
+          linhas: anos.map(a => [String(a.ano), brl(a.regimes.simples.total), brl(a.regimes.simples.creditoComprador || 0), brl(a.regimes.simplesFora.total), brl(a.regimes.simplesFora.creditoComprador || 0)])}}]};
+    }});
+
+  F.push({id: 'lc224', g: 'empresa', titulo: 'IRPJ e CSLL no Presumido: LC 224/2025 e LC 239/2026', resumo: 'O acréscimo na presunção acima de R$ 5 milhões: 10% em 2026 e 20% a partir de 2027. Antes e depois e o aumento da carga.',
+    campos: [
+      {id: 'atividade', r: 'Atividade', t: 'sel', p: 'comercio', o: [['comercio', 'Comércio e indústria (8% e 12%)'], ['servicos', 'Serviços em geral (32% e 32%)'], ['transporte', 'Transporte de cargas (8% e 12%)'], ['hospitalar', 'Serviços hospitalares (8% e 12%)'], ['revenda', 'Revenda de combustíveis (1,6% e 12%)']]},
+      {id: 'receitaAnual', r: 'Receita bruta anual', t: 'moeda', p: 12000000},
+      {id: 'ano', r: 'Ano', t: 'sel', p: '2027', o: [['2026', '2026 (acréscimo de 10%; CSLL desde abril)'], ['2027', '2027 (20%; CSLL a 20% desde março)'], ['2028', '2028 em diante (20%)']]}
+    ],
+    calcular: v => {
+      const pres = {comercio: [0.08, 0.12], servicos: [0.32, 0.32], transporte: [0.08, 0.12], hospitalar: [0.08, 0.12], revenda: [0.016, 0.12]}[v.atividade] || [0.08, 0.12];
+      const ano = +v.ano, rec = Math.max(0, +v.receitaAnual || 0);
+      const frac = rec > 5000000 ? 1 - 5000000 / rec : 0;
+      const tri = rec / 4;
+      const calc = (aIR, aCS) => {
+        const bIR = tri * pres[0] * (1 + aIR * frac), bCS = tri * pres[1] * (1 + aCS * frac);
+        const irpj = 0.15 * bIR + 0.10 * Math.max(0, bIR - 60000), csll = 0.09 * bCS;
+        return {bIR, bCS, irpj: irpj * 4, csll: csll * 4, total: (irpj + csll) * 4};
+      };
+      const antes = calc(0, 0);
+      const depois = calc(P.acrescimoPresuncao(ano, 'IRPJ', 12), P.acrescimoPresuncao(ano, 'CSLL', 12));
+      const so10 = calc(0.10, ano === 2026 ? P.acrescimoPresuncao(2026, 'CSLL', 12) : 0.10);
+      return {kpis: [kp('IRPJ + CSLL no ano', brl(depois.total), 'regra de ' + ano, true), kp('Sem o acréscimo', brl(antes.total), 'presunção original'), kp('Aumento', brl(depois.total - antes.total), antes.total ? '+' + pct(depois.total / antes.total - 1) : ''),
+        ano >= 2027 ? kp('Só pela LC 239/2026', brl(depois.total - so10.total), 'de 10% para 20%') : null].filter(Boolean),
+        avisos: [frac ? pct(frac) + ' da receita está acima de R$ 5 milhões; só essa parte tem o acréscimo (LC 224/2025, art. 4º, § 5º).' : 'Receita até R$ 5 milhões no ano: não há acréscimo.',
+          'Há ações judiciais questionando o acréscimo (lucro presumido como "benefício fiscal"); o cálculo segue a lei em vigor.'],
+        blocos: [{titulo: 'Por trimestre', tabela: {cab: ['', 'Sem acréscimo', 'Regra de ' + ano], num: [1, 2], linhas: [
+          ['Receita do trimestre', brl(tri), brl(tri)], ['Base do IRPJ', brl(antes.bIR), brl(depois.bIR)], ['Base da CSLL', brl(antes.bCS), brl(depois.bCS)],
+          ['IRPJ (15% + adicional acima de R$ 60 mil)', brl(antes.irpj / 4), brl(depois.irpj / 4)], ['CSLL 9%', brl(antes.csll / 4), brl(depois.csll / 4)]]}}]};
+    }});
+
+  F.push({id: 'assistente', g: 'empresa', titulo: 'Assistente da Reforma Tributária', resumo: 'Perguntas sobre CBS, IBS, créditos, split payment e transição, com a fonte citada.',
+    campos: [],
+    calcular: () => ({vazio: 'O assistente com IA está desligado nesta calculadora, como você pediu. O código está guardado na pasta assistente-tributario; para religar é preciso publicar o servidor (Worker) com a sua chave da API.'})});
+
   /* =========================================================== */
   /* Interface                                                    */
   /* =========================================================== */
@@ -604,16 +693,20 @@
     $('fe-cards').innerHTML = F.filter(f => f.g === g).map(f => '<button type="button" class="escolha-card" data-ferr="' + f.id + '"><b>' + esc(f.titulo) + '</b><span>' + esc(f.resumo) + '</span></button>').join('');
     window.scrollTo(0, 0);
   }
-  function abrir(id) {
+  // opcoes: {preset: valores fixados pelo item de menu, titulo, resumo, trilha: texto do caminho no menu}
+  function abrir(id, opcoes) {
+    const o = opcoes || {};
     atual = F.find(f => f.id === id);
     if (!atual) return;
     const salvo = lerSalvo()[id] || {};
     valores = {};
     atual.campos.forEach(c => { valores[c.id] = salvo[c.id] !== undefined ? salvo[c.id] : (Array.isArray(c.p) ? JSON.parse(JSON.stringify(c.p)) : c.p); });
+    Object.assign(valores, o.preset || {});
     $('fe-lista').hidden = true; $('fe-ferr').hidden = false;
-    $('fe-voltar').textContent = '← ' + GRUPOS[atual.g].titulo;
-    $('fe-tit').textContent = atual.titulo;
-    $('fe-desc').textContent = atual.resumo;
+    $('fe-voltar').textContent = '← ' + (o.trilha || GRUPOS[atual.g].titulo);
+    $('fe-voltar').dataset.trilha = o.trilha ? '1' : '';
+    $('fe-tit').textContent = o.titulo || atual.titulo;
+    $('fe-desc').textContent = o.resumo || atual.resumo;
     desenharForm();
     calcular();
     window.scrollTo(0, 0);
@@ -622,7 +715,7 @@
 
   function ligar() {
     $('fe-cards').addEventListener('click', e => { const b = e.target.closest('[data-ferr]'); if (b) abrir(b.dataset.ferr); });
-    $('fe-voltar').addEventListener('click', () => abrirGrupo(atual.g));
+    $('fe-voltar').addEventListener('click', () => { if ($('fe-voltar').dataset.trilha && window.Menu) window.Menu.inicio(window.Menu.secaoAtual()); else abrirGrupo(atual.g); });
     const form = $('fe-form');
     form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(calcular, 250); });
     form.addEventListener('change', e => {

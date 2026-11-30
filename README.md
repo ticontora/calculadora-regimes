@@ -115,3 +115,7 @@ Três cartões novos na tela inicial, sem mudar as calculadoras existentes. Moto
 - **Finanças pessoais:** renda fixa com IR regressivo e IOF, SAC × Price, juros simples × compostos e liberdade financeira.
 
 Também nesta data: LC 239/2026 (acréscimo de 20% na presunção do Presumido a partir de 2027) aplicada à Calculadora Geral e à Imobiliária.
+
+## Menu de calculadoras (30/11/2026)
+
+`menu.js` / `menu.css`: a tela inicial lista as 43 entradas em 7 seções (Regimes e planejamento, Simples e MEI, Reforma Tributária, Preço de venda, Folha, Imóveis e patrimônio, Finanças pessoais), com busca. Com uma calculadora aberta, telas a partir de 1280 px mostram a barra lateral; abaixo disso, o botão **Menu** abre a gaveta. Cada item tem endereço próprio (`#c=<id>`, ex.: `#c=itbi`, `#c=preco-real-rt`). As variantes "RT" do preço de venda e do Simples abrem a mesma calculadora com regime e ano já ajustados. `testes/menu.test.js` confere que cada item aponta para algo que existe e que as 34 calculadoras do calculadoracontabil.com.br têm entrada. Novas: Planejamento tributário (4 regimes), Simples integral × Híbrido e IRPJ/CSLL no Presumido (LC 224/239). O Assistente da Reforma aparece no menu como desligado.

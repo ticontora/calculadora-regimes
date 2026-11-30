@@ -1,0 +1,36 @@
+/* Calculadoras complementares (folha, empresa, finanças) */
+.fe-cab{margin:8px 0 18px}
+.fe-cab h2{margin:0 0 6px;font-size:22px}
+.fe-cab p{margin:0;color:var(--mut);max-width:70ch}
+.fe-layout{display:grid;gap:20px;grid-template-columns:minmax(280px,380px) minmax(0,1fr);align-items:start}
+.fe-layout > *,#fe-res > *,#fe-ferr,#main-ferr{min-width:0}
+#fe-res .tablewrap{max-width:100%;overflow-x:auto}
+.fe-layout form.card{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.fe-campo{margin-bottom:4px}
+.fe-campo label.check{margin-top:12px}
+.fe-multi,.fe-lista{border:1px solid var(--line);border-radius:12px;padding:8px 12px 12px;margin:14px 0 4px}
+.fe-multi legend,.fe-lista legend{font-weight:600;font-size:14px;color:var(--ink2);padding:0 4px}
+.fe-multi{display:flex;flex-wrap:wrap;gap:4px 14px}
+.fe-multi legend{width:100%}
+.fe-linha{border-top:1px dashed var(--line2);padding-top:8px;margin-top:8px}
+.fe-linha:first-of-type{border-top:0;margin-top:0}
+.fe-remover{margin-top:8px;min-height:36px;padding:6px 12px}
+.fe-lista > .btn-secundario{margin-top:10px}
+#fe-voltar{margin-bottom:12px}
+#fe-tit{outline:none}
+.fe-aviso{margin:0 0 10px}
+.fe-bloco h2{font-size:17px;margin:0 0 10px}
+.fe-tab td,.fe-tab th{white-space:normal}
+.fe-tab .n{text-align:right;white-space:nowrap}
+.fe-centro td,.fe-centro th{text-align:center}
+.fe-centro td:first-child,.fe-centro th:first-child{text-align:left}
+.fe-folga{background:var(--gold-soft);color:var(--gold-ink);font-weight:600}
+.fe-graf{margin:0}
+.fe-graf svg{width:100%;height:auto;display:block}
+.fe-legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2);margin-top:6px}
+.fe-legenda i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.fe-rodape{margin-top:14px}
+@media (max-width:860px){
+  .fe-layout{grid-template-columns:minmax(0,1fr)}
+  .fe-layout form.card{position:static;max-height:none}
+}

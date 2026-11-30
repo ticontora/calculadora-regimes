@@ -619,6 +619,8 @@ function mostrarModo(m){
   $('main-imob').hidden = m !== 'imob';
   if ($('main-apuracao')) $('main-apuracao').hidden = m !== 'apuracao';
   if ($('main-co')) $('main-co').hidden = m !== 'co';
+  const ferr = ['folha', 'empresa', 'financas'].includes(m);
+  if ($('main-ferr')) $('main-ferr').hidden = !ferr;
   $('btn-trocar').hidden = !m;
   $('rascunho').textContent = '';
   document.querySelector('.topo .sub').textContent = m === 'imob'
@@ -627,12 +629,15 @@ function mostrarModo(m){
     ? 'Gestor de Apuração Assistida: crédito e débito de CBS/IBS por nota, da carteira de clientes.'
     : m === 'co'
     ? 'Calculadora Societária: obras, venda de imóveis, ganho de capital, ITBI, ITCMD e ICMS.'
+    : ferr && window.Ferramentas
+    ? window.Ferramentas.GRUPOS[m].titulo + ': ' + window.Ferramentas.GRUPOS[m].desc
     : 'Simples, Simples Híbrido, Presumido e Real, com a transição da reforma de 2026 a 2033.';
   if (m) window.Armazenamento.salvarModo(m);
   window.scrollTo(0, 0);
   if (m === 'regimes'){ irPara(passoAtual); focarEtapa(); }
   if (m === 'imob' && window.ImobUI) window.ImobUI.entrar();
   if (m === 'apuracao' && window.ApuracaoUI) window.ApuracaoUI.entrar();
+  if (ferr && window.Ferramentas) window.Ferramentas.abrirGrupo(m);
   if (m === null){ renderHistorico(); const c = document.querySelector('.escolha-card'); if (c) c.focus(); }
 }
 window.mostrarModo = mostrarModo;

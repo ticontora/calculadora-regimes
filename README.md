@@ -105,3 +105,13 @@ Na Calculadora Geral Tributária entraram também: redução de CBS/IBS da ativi
 - Nova chave no armazenamento local? Use um desses prefixos e acrescente-a na tabela de `cookies.html` e em `dados/meus-dados.js`.
 - Segurança: CSP sem scripts embutidos (`inicio.js` substitui o script de atualização e o `onsubmit` dos formulários) e `referrer` restrito. Novo serviço externo precisa entrar na CSP do `index.html`.
 - Se a página de pré-venda (branch `pre-venda`) for ao ar coletando nome, e-mail e WhatsApp, a política de privacidade precisa ganhar essa finalidade, a base legal (consentimento) e o prazo de guarda.
+
+## Calculadoras complementares (30/11/2026)
+
+Três cartões novos na tela inicial, sem mudar as calculadoras existentes. Motores em `motor/trabalhista.js`, `motor/empresa.js` e `motor/financas.js`; tela em `ferramentas.js` (cada calculadora é uma lista de campos + função de cálculo) e `ferramentas.css`. Testes em `testes/ferramentas.test.js`.
+
+- **Folha e trabalhista:** salário líquido (INSS 2026, IRRF com a redução da Lei 15.270, horas extras, DSR, adicionais), bruto a partir do líquido, custo do empregado por regime, 13º, férias (abono e adiantamento), rescisão por todos os motivos e por pedido de demissão (aviso proporcional da Lei 12.506, projeção, multa e saque do FGTS), impacto do fim da escala 6x1 (EC 141/2026) e planejador de escala 5x2.
+- **Empresa:** apuração do Simples com segregação (ST, monofásico, ISS retido, exportação, sublimite, Fator R; tabelas da reforma), Fator R com pró-labore necessário, preço de venda 2026–2033 (Simples, Híbrido, Presumido, Real), apuração de CBS/IBS/IS, custo de compra pelo XML da NF-e, excesso do MEI (LC 238/2026), CLT × MEI, CLT × PJ, ganho de capital PJ e CNPJ da pessoa física (LC 214, art. 26; Atos Conjuntos RFB/CGIBS 6 e 8/2026).
+- **Finanças pessoais:** renda fixa com IR regressivo e IOF, SAC × Price, juros simples × compostos e liberdade financeira.
+
+Também nesta data: LC 239/2026 (acréscimo de 20% na presunção do Presumido a partir de 2027) aplicada à Calculadora Geral e à Imobiliária.

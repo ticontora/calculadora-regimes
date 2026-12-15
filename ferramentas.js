@@ -548,9 +548,9 @@
           ['IRPJ (15% + adicional acima de R$ 60 mil)', brl(antes.irpj / 4), brl(depois.irpj / 4)], ['CSLL 9%', brl(antes.csll / 4), brl(depois.csll / 4)]]}}]};
     }});
 
-  F.push({id: 'assistente', g: 'empresa', titulo: 'Assistente da Reforma Tributária', resumo: 'Perguntas sobre CBS, IBS, créditos, split payment e transição, com a fonte citada.',
+  F.push({id: 'assistente', g: 'empresa', titulo: 'Assistente da Reforma Tributária', resumo: 'Perguntas sobre CBS, IBS, créditos, split payment e transição, respondidas pela base da calculadora, com a fonte citada.',
     campos: [],
-    calcular: () => ({vazio: 'O assistente com IA está desligado nesta calculadora, como você pediu. O código está guardado na pasta assistente-tributario; para religar é preciso publicar o servidor (Worker) com a sua chave da API.'})});
+    calcular: () => window.AssistenteUI ? {montar: el => window.AssistenteUI.montar(el)} : {vazio: 'Módulo do assistente não carregado.'}});
 
   /* =========================================================== */
   /* Interface                                                    */
@@ -662,6 +662,7 @@
     const box = $('fe-res');
     if (r.erro) { box.innerHTML = '<p class="status bad" role="alert">' + esc(r.erro) + '</p>'; return; }
     if (r.vazio) { box.innerHTML = '<p class="hint">' + esc(r.vazio) + '</p>'; return; }
+    if (typeof r.montar === 'function') { box.innerHTML = ''; r.montar(box); return; }
     let h = '<div class="kpis">' + (r.kpis || []).map(k => '<div class="kpi' + (k.destaque ? ' destaque' : '') + '"><span class="r">' + esc(k.r) + '</span><span class="v">' + esc(k.v) + '</span>' + (k.d ? '<span class="d">' + esc(k.d) + '</span>' : '') + '</div>').join('') + '</div>';
     (r.avisos || []).filter(Boolean).forEach(a => { h += '<p class="aviso fe-aviso">' + esc(a) + '</p>'; });
     (r.blocos || []).forEach(b => {
@@ -706,6 +707,7 @@
     $('fe-voltar').textContent = '← ' + (o.trilha || GRUPOS[atual.g].titulo);
     $('fe-voltar').dataset.trilha = o.trilha ? '1' : '';
     $('fe-tit').textContent = o.titulo || atual.titulo;
+    const lay = document.querySelector('#fe-ferr .fe-layout'); if (lay) lay.classList.toggle('fe-sem-form', !atual.campos.length);
     $('fe-desc').textContent = o.resumo || atual.resumo;
     desenharForm();
     calcular();

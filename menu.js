@@ -31,7 +31,7 @@
       {id: 'gestor', titulo: 'Gestor de Apuração Assistida', resumo: 'Crédito e débito nota a nota, conciliação e fila de ações da carteira.', a: {modo: 'apuracao'}},
       {id: 'custo-nfe', titulo: 'Custo de compra pelo XML da NF-e', a: {ferr: 'custoNfe'}},
       {id: 'cnpj-pf', titulo: 'CNPJ da pessoa física (nanoempreendedor)', a: {ferr: 'cnpjPf'}},
-      {id: 'assistente', titulo: 'Assistente da Reforma (desligado)', a: {ferr: 'assistente'}, off: true}
+      {id: 'assistente', titulo: 'Assistente da Reforma (IA)', a: {ferr: 'assistente'}}
     ]},
     {id: 'preco', titulo: 'Preço de venda', desc: 'Markup e preço por regime, hoje e na transição até 2033.', icone: '<path d="M3 12l9-9h9v9l-9 9z"/><circle cx="16.5" cy="7.5" r="1.5"/>', itens: [
       {id: 'preco-simples', titulo: 'Simples Nacional', a: {ferr: 'preco', preset: {regime: 'simples', ano: '2026'}, titulo: 'Preço de venda: Simples Nacional'}},

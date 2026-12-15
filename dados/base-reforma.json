@@ -1,0 +1,202 @@
+{
+ "versao": "2026-12-15",
+ "aviso": "Base curada pela calculadora. Cada trecho é resumo; confira a fonte antes de decidir.",
+ "trechos": [
+  {
+   "id": "fundamento",
+   "titulo": "O que é a Reforma Tributária do Consumo",
+   "tags": "reforma ec 132 lc 214 cbs ibs is iva dual tributos consumo",
+   "texto": "A Emenda Constitucional 132/2023 criou o IVA dual: a CBS (Contribuição sobre Bens e Serviços, federal, administrada pela Receita Federal) e o IBS (Imposto sobre Bens e Serviços, de estados e municípios, administrado pelo Comitê Gestor do IBS), além do Imposto Seletivo (IS). A Lei Complementar 214/2025 regulamenta os três. Eles substituem PIS, Cofins, IPI (em parte), ICMS e ISS.",
+   "fonte": "EC 132/2023; LC 214/2025"
+  },
+  {
+   "id": "transicao-2026",
+   "titulo": "2026: ano de teste",
+   "tags": "2026 teste transição 0,9 0,1 destaque nota fiscal recolhimento dispensa",
+   "texto": "Em 2026 a CBS (0,9%) e o IBS (0,1%) são destacados nos documentos fiscais em caráter de teste. Quem cumpre as obrigações acessórias fica dispensado de recolher esses valores. Não há débitos nem créditos com efeito jurídico real em 2026.",
+   "fonte": "LC 214/2025, disposições de transição; Receita Federal, comunicados sobre a apuração assistida"
+  },
+  {
+   "id": "transicao-2027",
+   "titulo": "2027 e 2028: CBS plena, IBS simbólico",
+   "tags": "2027 2028 transição pis cofins extinção cbs plena ibs 0,1 ipi imposto seletivo",
+   "texto": "A partir de 2027 a CBS é cobrada com a alíquota cheia e o PIS e a Cofins são extintos. O IBS fica em 0,1% (0,05% estadual e 0,05% municipal) em 2027 e 2028. O Imposto Seletivo começa a ser cobrado em 2027. O IPI tem alíquota zerada, salvo para produtos que tenham industrialização incentivada na Zona Franca de Manaus.",
+   "fonte": "LC 214/2025, art. 344; EC 132/2023"
+  },
+  {
+   "id": "transicao-2029",
+   "titulo": "2029 a 2033: troca gradual do ICMS e ISS pelo IBS",
+   "tags": "2029 2030 2031 2032 2033 transição icms iss redução 10 20 30 40 extinção",
+   "texto": "De 2029 a 2032 as alíquotas do ICMS e do ISS caem 10%, 20%, 30% e 40% ao ano em relação às de referência, e o IBS sobe na mesma proporção. Em 2033 o ICMS e o ISS são extintos e o IBS passa a vigorar integralmente.",
+   "fonte": "EC 132/2023 (ADCT); LC 214/2025"
+  },
+  {
+   "id": "aliquota-referencia",
+   "titulo": "Alíquotas de referência",
+   "tags": "alíquota referência cbs ibs 26,5 28 estimativa tcu senado comitê gestor",
+   "texto": "As alíquotas de referência da CBS e do IBS são fixadas por resolução do Senado com cálculo do TCU. A calculadora usa como estimativa CBS de 11,3% e IBS de 18,7%; a soma pode mudar a cada ano. Atividades com redução aplicam um percentual de desconto sobre essas alíquotas.",
+   "fonte": "LC 214/2025; estimativas usadas na calculadora (dados/parametros)"
+  },
+  {
+   "id": "nao-cumulatividade",
+   "titulo": "Não cumulatividade plena (créditos)",
+   "tags": "crédito não cumulatividade apropriação insumo uso consumo pessoal créditos",
+   "texto": "A CBS e o IBS são não cumulativos: o contribuinte do regime regular toma crédito do imposto pago nas aquisições de bens e serviços, inclusive uso e consumo, exceto os de uso ou consumo pessoal. O crédito depende de documento fiscal idôneo e, como regra, da extinção do débito pelo fornecedor (pagamento, split payment ou recolhimento pelo adquirente).",
+   "fonte": "LC 214/2025, capítulo da não cumulatividade"
+  },
+  {
+   "id": "credito-condicionado",
+   "titulo": "Crédito só depois do pagamento do fornecedor",
+   "tags": "crédito apropriado extinção débito fornecedor pagamento condicionado pendente apropriar",
+   "texto": "Na apuração assistida, o crédito da nota de entrada fica 'a apropriar' até o débito correspondente do fornecedor ser extinto. Se o fornecedor não pagar, o adquirente pode recolher ele mesmo o tributo da operação (RAD) para liberar o crédito.",
+   "fonte": "LC 214/2025; Receita Federal, documentação da Apuração Assistida da CBS"
+  },
+  {
+   "id": "split-payment",
+   "titulo": "Split payment (recolhimento na liquidação)",
+   "tags": "split payment pagamento cartão pix boleto liquidação financeira recolhimento automático",
+   "texto": "No split payment, o tributo é separado no momento da liquidação financeira (cartão, Pix, boleto) e vai direto ao Fisco, extinguindo o débito do fornecedor. A implantação é gradual e depende de regulamentação e da adaptação dos meios de pagamento.",
+   "fonte": "LC 214/2025, split payment"
+  },
+  {
+   "id": "rad",
+   "titulo": "Recolhimento pelo adquirente (RAD)",
+   "tags": "rad recolhimento adquirente darf crédito fornecedor não pagou",
+   "texto": "O adquirente pode recolher a CBS da operação no lugar do fornecedor, por DARF de RAD, informando as chaves das notas (até 99 por pedido) e o valor total ou parcial. A soma do principal precisa ser de pelo menos R$ 10,00. Com o recolhimento, o crédito é liberado.",
+   "fonte": "Receita Federal, API Gerar DARF RAD (docs.receitafederal.gov.br/apuracao-cbs)"
+  },
+  {
+   "id": "apuracao-assistida",
+   "titulo": "Apuração assistida",
+   "tags": "apuração assistida receita portal saldo débito crédito pcont darf",
+   "texto": "A Receita monta a apuração da CBS a partir dos documentos fiscais e eventos: débitos das vendas, créditos das compras, pagamentos e recolhimentos. O contribuinte confere, ajusta o que for preciso e paga o saldo por DARF de pagamento pelo contribuinte (PCONT), total ou parcial.",
+   "fonte": "LC 214/2025; Receita Federal, Minha Apuração Assistida de CBS"
+  },
+  {
+   "id": "api-apuracao",
+   "titulo": "APIs da apuração assistida da CBS",
+   "tags": "api receita consulta débitos créditos pagamentos credencial oauth client limite 4 chamadas incremental",
+   "texto": "A Receita oferece APIs gratuitas para consultar débitos, créditos, pagamentos e recolhimentos de CBS e gerar DARF (PCONT e RAD). O acesso é por OAuth 2.0 (client credentials) com credencial gerada em 'Gerar Credencial de Acesso para API'. Cada consulta traz só o que mudou desde a anterior (até 8 dias para trás) e há limite de 4 chamadas por API, por dia e por credencial.",
+   "fonte": "Receita Federal, docs.receitafederal.gov.br/apuracao-cbs (FAQ e guia das APIs assíncronas)"
+  },
+  {
+   "id": "simples-integral",
+   "titulo": "Simples Nacional: CBS e IBS dentro do DAS",
+   "tags": "simples nacional das cbs ibs dentro crédito comprador limitado",
+   "texto": "A empresa do Simples pode continuar recolhendo CBS e IBS dentro do DAS. Nesse caso o cliente que é contribuinte do regime regular só aproveita como crédito o valor de CBS e IBS efetivamente pago no DAS, que é menor que o da alíquota cheia.",
+   "fonte": "LC 214/2025; LC 123/2006 alterada"
+  },
+  {
+   "id": "simples-hibrido",
+   "titulo": "Simples Híbrido (CBS e IBS por fora do DAS)",
+   "tags": "simples híbrido regime regular opção semestral crédito cheio cliente pj",
+   "texto": "A empresa do Simples pode optar por apurar CBS e IBS pelo regime regular, fora do DAS (o chamado Simples Híbrido). Ela passa a gerar crédito cheio para o cliente e a tomar créditos nas compras. A opção é semestral, feita no Portal do Simples.",
+   "fonte": "LC 214/2025, art. 41, §§ 3º e 4º"
+  },
+  {
+   "id": "mei-limite",
+   "titulo": "Limite do MEI",
+   "tags": "mei limite faturamento 81 mil 110 mil 140 mil lc 238",
+   "texto": "Pela LC 238/2026, o limite de receita do MEI é de R$ 81 mil em 2026, R$ 110 mil em 2027 e R$ 140 mil a partir de 2028.",
+   "fonte": "LC 238/2026"
+  },
+  {
+   "id": "nanoempreendedor",
+   "titulo": "Nanoempreendedor",
+   "tags": "nanoempreendedor pessoa física não contribuinte 50% limite mei motorista aplicativo 25%",
+   "texto": "A pessoa física com receita abaixo de 50% do limite do MEI é nanoempreendedora e não é contribuinte de CBS e IBS. Para motorista e entregador de aplicativo, só 25% da receita bruta entra nessa conta.",
+   "fonte": "LC 214/2025, art. 26, IV e § 10"
+  },
+  {
+   "id": "imoveis-reducao",
+   "titulo": "Imóveis: redução de 50% e 70%",
+   "tags": "imóveis venda alienação incorporação loteamento locação aluguel redução 50 70 regime específico",
+   "texto": "No regime específico de bens imóveis, as alíquotas de CBS e IBS são reduzidas em 50% na alienação (venda, incorporação, parcelamento do solo) e em 70% na locação, cessão onerosa e arrendamento.",
+   "fonte": "LC 214/2025, art. 261"
+  },
+  {
+   "id": "imoveis-redutor-social",
+   "titulo": "Imóveis: redutor social",
+   "tags": "redutor social imóvel residencial 100 mil venda 600 locação aluguel base",
+   "texto": "Na venda de imóvel residencial novo há redutor social de até R$ 100 mil por imóvel na base de cálculo; na locação residencial, de R$ 600 por mês por imóvel. Os valores são corrigidos pelo IPCA.",
+   "fonte": "LC 214/2025, art. 260 (locação) e regime específico de bens imóveis (venda)"
+  },
+  {
+   "id": "imoveis-redutor-ajuste",
+   "titulo": "Imóveis: redutor de ajuste",
+   "tags": "redutor ajuste imóvel valor aquisição crédito base venda",
+   "texto": "Na venda de imóvel, o redutor de ajuste, formado pelo valor de aquisição do imóvel (corrigido), reduz a base de cálculo da CBS e do IBS.",
+   "fonte": "LC 214/2025, regime específico de bens imóveis"
+  },
+  {
+   "id": "imoveis-pf-contribuinte",
+   "titulo": "Pessoa física que aluga imóveis",
+   "tags": "pessoa física aluguel contribuinte 240 mil 3 imóveis locação pf",
+   "texto": "A pessoa física passa a ser contribuinte de CBS e IBS na locação se, no ano anterior, a receita de aluguel passou de R$ 240 mil (corrigido pelo IPCA) e envolveu mais de 3 imóveis distintos.",
+   "fonte": "LC 214/2025, art. 251"
+  },
+  {
+   "id": "imoveis-contratos-antigos",
+   "titulo": "Contratos de aluguel antigos",
+   "tags": "transição contratos locação antigos 3,65 regime opcional",
+   "texto": "Há regra de transição para contratos de locação firmados antes da reforma, com opção por uma tributação simplificada sobre a receita, nas condições da lei.",
+   "fonte": "LC 214/2025, art. 487"
+  },
+  {
+   "id": "reducao-60",
+   "titulo": "Atividades com redução de 60%",
+   "tags": "redução 60 saúde educação medicamentos alimentos insumos agropecuários transporte coletivo",
+   "texto": "Algumas atividades têm redução de 60% nas alíquotas, como serviços de saúde e de educação, dispositivos médicos, medicamentos, alimentos destinados ao consumo humano fora da cesta básica, insumos agropecuários e produções artísticas e culturais, conforme as listas e anexos da lei.",
+   "fonte": "LC 214/2025, regimes diferenciados (anexos)"
+  },
+  {
+   "id": "reducao-30",
+   "titulo": "Profissões regulamentadas: redução de 30%",
+   "tags": "redução 30 profissional liberal advogado contador médico engenheiro sociedade",
+   "texto": "Serviços de profissões intelectuais regulamentadas (como contabilidade, advocacia, engenharia, arquitetura, economia) têm redução de 30% nas alíquotas, desde que cumpridos os requisitos da lei.",
+   "fonte": "LC 214/2025, regimes diferenciados"
+  },
+  {
+   "id": "cesta-basica",
+   "titulo": "Cesta Básica Nacional: alíquota zero",
+   "tags": "cesta básica alíquota zero alimentos arroz feijão leite anexo",
+   "texto": "Os produtos da Cesta Básica Nacional de Alimentos, listados em anexo da lei, têm alíquota zero de CBS e IBS.",
+   "fonte": "LC 214/2025, Anexo I"
+  },
+  {
+   "id": "cashback",
+   "titulo": "Cashback (devolução para famílias de baixa renda)",
+   "tags": "cashback devolução cadúnico baixa renda gás energia água esgoto telecomunicações",
+   "texto": "Famílias de baixa renda inscritas no CadÚnico recebem devolução de parte da CBS e do IBS: maior na compra de gás de cozinha e nas contas de energia, água, esgoto e telecomunicações, e menor nas demais compras.",
+   "fonte": "LC 214/2025, devolução personalizada (cashback)"
+  },
+  {
+   "id": "imposto-seletivo",
+   "titulo": "Imposto Seletivo",
+   "tags": "imposto seletivo is cigarro bebida alcoólica açucarada veículo minério apostas prejudicial saúde meio ambiente",
+   "texto": "O Imposto Seletivo incide uma única vez sobre bens e serviços prejudiciais à saúde ou ao meio ambiente, como produtos de tabaco, bebidas alcoólicas e açucaradas, veículos, embarcações e aeronaves, bens minerais e apostas. Começa em 2027.",
+   "fonte": "LC 214/2025, Livro II"
+  },
+  {
+   "id": "lc224-presumido",
+   "titulo": "Lucro Presumido: acréscimo da LC 224 e LC 239",
+   "tags": "lucro presumido irpj csll acréscimo presunção 5 milhões 10% 20% lc 224 lc 239",
+   "texto": "Na parte da receita acima de R$ 5 milhões por ano, a presunção do IRPJ e da CSLL no Lucro Presumido tem acréscimo: 10% em 2026 (LC 224/2025) e 20% a partir de 2027 (LC 239/2026; IRPJ desde janeiro e CSLL desde março de 2027).",
+   "fonte": "LC 224/2025, art. 4º, § 5º; LC 239/2026"
+  },
+  {
+   "id": "documentos-fiscais",
+   "titulo": "Documentos fiscais e destaque",
+   "tags": "nota fiscal nf-e nfs-e destaque cclasstrib cst grupo ibscbs",
+   "texto": "As notas fiscais eletrônicas passaram a ter o grupo de CBS e IBS (NT 2025.002 da NF-e), com classificação tributária (CST e cClassTrib). Esse destaque é a base da apuração assistida e dos créditos do comprador.",
+   "fonte": "NT 2025.002 (NF-e); LC 214/2025"
+  },
+  {
+   "id": "calculadora-oficial",
+   "titulo": "Calculadora oficial da Receita",
+   "tags": "calculadora tributos receita oficial simulador github código aberto",
+   "texto": "A Receita mantém a Calculadora de Tributos, motor oficial de cálculo da CBS, IBS e IS, com versão online, versão para instalar e código aberto publicado no GitHub.",
+   "fonte": "Receita Federal, Calculadora de Tributos (piloto-cbs.tributos.gov.br)"
+  }
+ ]
+}

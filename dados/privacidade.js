@@ -64,7 +64,7 @@
     const aviso = el(
       '<section class="pv-aviso" id="pv-aviso" role="dialog" aria-modal="false" aria-labelledby="pv-tit">' +
       '<h2 id="pv-tit">Privacidade nesta calculadora</h2>' +
-      '<p>Não usamos cookies nem rastreamento. Para você não perder o que digitou, o rascunho e o histórico ficam <b>só neste navegador</b>; nada vai para servidor nosso. ' +
+      '<p>Não usamos cookies nem rastreamento. Para você não perder o que digitou, o rascunho e o histórico ficam <b>só neste navegador</b>. Só vão ao servidor do escritório as consultas à Receita Federal e as perguntas ao Assistente da Reforma, quando você usa essas funções. ' +
       'A consulta de CNPJ envia o número digitado à BrasilAPI e à CNPJ.ws. <a href="' + base + 'cookies.html">Cookies e armazenamento</a> · <a href="' + base + 'privacidade.html">Política de privacidade</a></p>' +
       atual +
       '<div class="pv-botoes">' +

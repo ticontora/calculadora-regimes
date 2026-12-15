@@ -34,3 +34,4 @@
   .fe-layout{grid-template-columns:minmax(0,1fr)}
   .fe-layout form.card{position:static;max-height:none}
 }
+.fe-layout.fe-sem-form{grid-template-columns:minmax(0,1fr)}.fe-layout.fe-sem-form > form{display:none}

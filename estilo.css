@@ -474,3 +474,23 @@ td.futuro{color:var(--gold-ink);font-style:italic;text-align:right !important;wh
 .rfb-copia{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .rfb-copia .mono{font-size:12px;word-break:break-all}
 .aa-tbl small.bad{color:var(--bad)}
+
+/* Assistente da Reforma */
+.as-card{display:grid;gap:12px}
+.as-chave{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.as-chave label{flex:1;min-width:220px}
+.as-conversa{display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto;padding:2px}
+.as-msg{max-width:88%;padding:10px 14px;border-radius:14px;line-height:1.5;font-size:14.5px}
+.as-msg p{margin:0 0 6px}.as-msg p:last-child{margin:0}
+.as-eu{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:4px}
+.as-ia{align-self:flex-start;background:var(--card);border:1.5px solid var(--line2);border-bottom-left-radius:4px}
+.as-pensando{color:var(--mut);font-style:italic}
+.as-erro{border-color:var(--bad);color:var(--bad)}
+.as-ref{color:var(--gold-ink);font-weight:700;cursor:help}
+.as-fontes{margin-top:8px;font-size:12.5px;color:var(--mut)}
+.as-fontes ol{margin:6px 0 0;padding-left:20px}
+.as-sugestoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.as-sugestoes .hint{width:100%;margin:0}
+.as-form{display:flex;gap:10px;align-items:flex-end}
+.as-form textarea{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1.5px solid var(--line2);border-radius:12px;resize:vertical}
+@media (max-width:640px){.as-msg{max-width:100%}.as-form{flex-direction:column;align-items:stretch}}

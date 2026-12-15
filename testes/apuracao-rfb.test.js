@@ -175,3 +175,56 @@ test('servidor: ambiente restrito, DARF RAD validado e cota de 4 por dia', async
     assert.strictEqual(tq.status, 400);
   } finally { global.fetch = original; }
 });
+
+/* ---------- Assistente da Reforma (Workers AI simulado) ---------- */
+const BASE_JSON = require('../dados/base-reforma.json');
+function envIA(respostaIA, falhar) {
+  const chamadas = [];
+  return {chamadas, env: Object.assign({}, ENV, {
+    AI: {run: async (modelo, entrada) => { chamadas.push({modelo, entrada}); if (falhar && falhar(modelo)) throw new Error('5035 modelo indisponível'); return {response: respostaIA}; }},
+  })};
+}
+async function comBase(fn) {
+  const original = global.fetch;
+  global.fetch = async u => String(u).includes('base-reforma.json') ? new Response(JSON.stringify(BASE_JSON), {status: 200}) : new Response('{}', {status: 404});
+  try { return await fn(); } finally { global.fetch = original; }
+}
+
+test('base da reforma: todo trecho tem id único, título, texto, tags e fonte', () => {
+  const ids = new Set();
+  for (const t of BASE_JSON.trechos) {
+    assert.ok(t.id && t.titulo && t.texto && t.tags && t.fonte, JSON.stringify(t).slice(0, 80));
+    assert.ok(!ids.has(t.id), 'id repetido ' + t.id); ids.add(t.id);
+  }
+  assert.ok(BASE_JSON.trechos.length >= 20);
+});
+
+test('assistente: responde só com os trechos achados, tira CNPJ e cita fontes', async () => {
+  const W = await worker();
+  const {chamadas, env} = envIA('Na locação a redução é de 70% [1].');
+  await comBase(async () => {
+    const r = await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'Qual a redução no aluguel de imóveis do CNPJ 15.435.766/0001-76?'})}), env);
+    const j = await r.json();
+    assert.strictEqual(r.status, 200, JSON.stringify(j));
+    assert.match(j.resposta, /70%/);
+    assert.ok(j.fontes.some(f => f.id === 'imoveis-reducao'));
+    const enviado = JSON.stringify(chamadas[0].entrada);
+    assert.ok(!/15\.435|15435766/.test(enviado), 'CNPJ foi para a IA');
+    assert.match(enviado, /art\. 261/);
+    assert.strictEqual(chamadas[0].modelo, '@cf/google/gemma-4-26b-a4b-it');
+  });
+});
+
+test('assistente: sem trecho relevante não chama a IA; modelo indisponível cai para o próximo', async () => {
+  const W = await worker();
+  const a = envIA('x');
+  await comBase(async () => {
+    const r = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'qual o melhor time de futebol do mundo?'})}), a.env)).json();
+    assert.ok(r.semBase); assert.strictEqual(a.chamadas.length, 0);
+    const b = envIA('Resposta [1].', m => m.includes('gemma'));
+    const r2 = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'O que muda em 2027 com a CBS?'})}), b.env)).json();
+    assert.strictEqual(r2.modelo, '@cf/zai-org/glm-4.7-flash');
+    const semIA = await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'O que muda em 2027?'})}), ENV);
+    assert.strictEqual(semIA.status, 503);
+  });
+});

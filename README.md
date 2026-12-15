@@ -129,3 +129,7 @@ Aba **Receita Federal** no Gestor de Apuração Assistida, sobre as APIs v2 da A
 - `apuracao-rfb-ui.js`: a aba. Guarda no navegador o endereço do servidor e o histórico; a chave de acesso fica só na sessão. Confere a situação dos pedidos a cada minuto enquanto a página está aberta.
 - Limites da API: só CBS (o IBS é do Comitê Gestor); sem base de cálculo, alíquota e contraparte, que vêm do XML se importado. A conciliação ignora campos que uma fonte não tem.
 - `testes/apuracao-rfb.test.js`: conversão, mescla, cota e o servidor contra uma Receita simulada.
+
+## Assistente da Reforma com IA gratuita (15/12/2026)
+
+Item "Assistente da Reforma (IA)" no menu. A pergunta vai ao mesmo servidor do escritório (`worker/apuracao-rfb.mjs`, rota `POST /assistente`), que busca os trechos relevantes em `dados/base-reforma.json` e pede a resposta a um modelo aberto do **Cloudflare Workers AI** (plano gratuito: 10.000 neurons/dia; Gemma 4, com GLM 4.7 Flash e Llama 3.1 como reserva). O modelo é instruído a usar só esses trechos e citar a fonte; sem trecho relevante, a IA nem é chamada. CNPJ, CPF e números longos são apagados antes do envio. Limite padrão de 40 perguntas por dia (`IA_LIMITE_DIA`). Para ligar: binding **Workers AI** com o nome `AI` no Worker. Para ampliar o que o assistente sabe, acrescente trechos (com fonte) em `dados/base-reforma.json`: o servidor relê a base a cada 6 horas.

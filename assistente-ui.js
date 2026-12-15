@@ -23,7 +23,10 @@
   function formatar(txt, fontes) {
     // escapa, mantém quebras de linha e transforma [n] em referência à fonte
     let h = esc(txt).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>');
-    h = h.replace(/\[(\d{1,2})\]/g, (m, n) => { const f = fontes[Number(n) - 1]; return f ? '<sup class="as-ref" title="' + esc(f.titulo + ' — ' + f.fonte) + '">[' + n + ']</sup>' : m; });
+    h = h.replace(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g, (m, lista) => {
+      const ns = lista.split(',').map(x => Number(x.trim())).filter(n => fontes[n - 1]);
+      return ns.length ? '<sup class="as-ref" title="' + esc(ns.map(n => fontes[n - 1].titulo + ' — ' + fontes[n - 1].fonte).join(' | ')) + '">[' + ns.join(', ') + ']</sup>' : m;
+    });
     return '<p>' + h + '</p>';
   }
 
@@ -37,7 +40,7 @@
       '<div class="as-conversa" aria-live="polite">' +
       (conversa.length ? conversa.map(c => '<div class="as-msg as-eu"><p>' + esc(c.p) + '</p></div>' +
         (c.erro ? '<div class="as-msg as-ia as-erro"><p>' + esc(c.erro) + '</p></div>'
-          : c.r == null ? '<div class="as-msg as-ia as-pensando"><p>Consultando a base…</p></div>'
+          : c.r == null ? '<div class="as-msg as-ia as-pensando"><p>Consultando a base… (a IA gratuita leva de 10 a 40 segundos)</p></div>'
             : '<div class="as-msg as-ia">' + formatar(c.r, c.fontes || []) +
               (c.fontes && c.fontes.length ? '<details class="as-fontes"><summary>Fontes (' + c.fontes.length + ')</summary><ol>' + c.fontes.map(f => '<li><b>' + esc(f.titulo) + '</b> — ' + esc(f.fonte) + '</li>').join('') + '</ol></details>' : '') +
               '</div>')).join('')

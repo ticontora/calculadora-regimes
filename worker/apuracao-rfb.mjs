@@ -202,16 +202,16 @@ async function perguntarIA(env, pergunta, trechos) {
       'Nunca invente artigos de lei, números ou prazos que não estejam nos trechos. Não dê parecer sobre um caso concreto: explique a regra.\n\nTRECHOS:\n' + contexto},
     {role: 'user', content: pergunta},
   ];
-  let ultimoErro = null;
+  let ultimoErro = null; const tentativas = [];
   for (const modelo of MODELOS_IA) {
     try {
-      const r = await env.AI.run(modelo, {messages, max_tokens: 700, temperature: 0.2});
+      const r = await env.AI.run(modelo, {messages, max_tokens: 1500, temperature: 0.2});
       const txt = String(textoDaIA(r)).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
-      if (txt) return {resposta: txt, modelo};
-    } catch (e) { ultimoErro = e; }
+      if (txt) return {resposta: txt, modelo}; tentativas.push(modelo + ': vazio ' + JSON.stringify(r).slice(0, 300));
+    } catch (e) { ultimoErro = e; tentativas.push(modelo + ': ' + String(e && e.message || e).slice(0, 200)); }
   }
   const e = new Error('O modelo de IA não respondeu' + (ultimoErro && /403|5035|limit|neuron/i.test(String(ultimoErro.message)) ? ' (cota gratuita do dia esgotada ou modelo indisponível no plano gratuito).' : '.'));
-  e.status = 503; e.codigo = 'IA_INDISPONIVEL'; throw e;
+  e.status = 503; e.codigo = 'IA_INDISPONIVEL'; console.log(JSON.stringify(tentativas)); e.message += ' Detalhe: ' + tentativas.join(' | '); throw e;
 }
 async function assistente(env, b, h) {
   if (!env.AI) return erro(503, 'IA_NAO_LIGADA', 'O Workers AI não está ligado ao servidor (binding AI).', h);

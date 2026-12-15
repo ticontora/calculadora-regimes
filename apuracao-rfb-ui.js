@@ -14,9 +14,11 @@
   const ls = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   const ss = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
   const ler = () => { try { return JSON.parse((ls && ls.getItem(K)) || 'null'); } catch (e) { return null; } };
-  let st = Object.assign({url: '', solicitacoes: [], pagamentos: {}, empresas: [], empresa: '', ni: {}}, ler() || {});
+  const URL_PADRAO = 'https://apuracao-rfb.ti-abb.workers.dev'; // servidor do escritório (Cloudflare Worker)
+  let st = Object.assign({url: URL_PADRAO, solicitacoes: [], pagamentos: {}, empresas: [], empresa: '', ni: {}}, ler() || {});
   const salvar = () => { try { ls && ls.setItem(K, JSON.stringify(st)); } catch (e) { /* cheio */ } };
   const chave = () => (ss && ss.getItem(K_CHAVE)) || '';
+  if (!st.url) st.url = URL_PADRAO;
   let api = null, timer = null, ocupado = false, erroConexao = '';
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));

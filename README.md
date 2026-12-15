@@ -119,3 +119,13 @@ Também nesta data: LC 239/2026 (acréscimo de 20% na presunção do Presumido a
 ## Menu de calculadoras (30/11/2026)
 
 `menu.js` / `menu.css`: a tela inicial mostra as 7 seções numa coluna (no celular, abas roláveis) e, ao lado, os cartões das calculadoras da seção escolhida; a busca aceita plural e sem acento. São 43 entradas em 7 seções (Regimes e planejamento, Simples e MEI, Reforma Tributária, Preço de venda, Folha, Imóveis e patrimônio, Finanças pessoais), com busca. Com uma calculadora aberta, telas a partir de 1280 px mostram a barra lateral; abaixo disso, o botão **Menu** abre a gaveta. Cada item tem endereço próprio (`#c=<id>`, ex.: `#c=itbi`, `#c=preco-real-rt`). As variantes "RT" do preço de venda e do Simples abrem a mesma calculadora com regime e ano já ajustados. `testes/menu.test.js` confere que cada item aponta para algo que existe e que as 34 calculadoras do calculadoracontabil.com.br têm entrada. Novas: Planejamento tributário (4 regimes), Simples integral × Híbrido e IRPJ/CSLL no Presumido (LC 224/239). O Assistente da Reforma aparece no menu como desligado.
+
+## Gestor de Apuração: integração com a API da Receita (15/12/2026)
+
+Aba **Receita Federal** no Gestor de Apuração Assistida, sobre as APIs v2 da Apuração Assistida da CBS (docs.receitafederal.gov.br/apuracao-cbs): consulta de débitos, créditos, pagamentos e recolhimentos, e geração de DARF PCONT e RAD.
+
+- `worker/apuracao-rfb.mjs`: servidor intermediário (Cloudflare Worker). Guarda as credenciais da API como segredos (`RFB_CREDENCIAIS`, `CHAVE_ACESSO`), pega e reaproveita o token OAuth (a Receita limita 2 tokens por hora), controla a cota de 4 chamadas por API por dia e baixa o arquivo da URL assinada. As instruções de publicação estão no topo do arquivo. **Nenhuma credencial entra no repositório.**
+- `motor/apuracao-rfb.js`: converte o retorno em linhas do extrato do Fisco e mescla por chave (a API é incremental: cada consulta traz só o que mudou).
+- `apuracao-rfb-ui.js`: a aba. Guarda no navegador o endereço do servidor e o histórico; a chave de acesso fica só na sessão. Confere a situação dos pedidos a cada minuto enquanto a página está aberta.
+- Limites da API: só CBS (o IBS é do Comitê Gestor); sem base de cálculo, alíquota e contraparte, que vêm do XML se importado. A conciliação ignora campos que uma fonte não tem.
+- `testes/apuracao-rfb.test.js`: conversão, mescla, cota e o servidor contra uma Receita simulada.

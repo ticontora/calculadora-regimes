@@ -1,0 +1,236 @@
+// Servidor intermediário entre a calculadora (GitHub Pages) e as APIs da Apuração Assistida da CBS
+// da Receita Federal (docs.receitafederal.gov.br/apuracao-cbs, versão 2).
+//
+// Por que existe: a Receita exige que client_id, client_secret e token fiquem só em servidor
+// (Manual Receita Integra v1.4, "Aspectos de Segurança"). O site é estático e público, então
+// nenhum desses dados pode ir para o navegador nem para o GitHub.
+//
+// Publicação (Cloudflare Workers, plano gratuito):
+//   1. Crie um Worker e cole este arquivo.
+//   2. Em Settings > Variables and Secrets, crie os SEGREDOS (tipo "Secret", nunca "Text"):
+//        CHAVE_ACESSO    frase longa que a equipe digita no site para usar o servidor (mín. 24 caracteres)
+//        RFB_CREDENCIAIS JSON: [{"apelido":"cliente-a","cnpj":"12345678","clientId":"...","clientSecret":"...","ambiente":"producao"}]
+//                        ambiente: "producao" (beta) ou "restrita" (piloto). cnpj: base com 8 dígitos (ou os 14).
+//   3. (Recomendado) Crie um KV namespace e ligue ao Worker com o nome TOKENS. Sem ele, o token e o
+//      contador diário ficam só na memória da instância e podem se perder.
+//   4. (Opcional) Variável ORIGENS com os endereços autorizados, separados por vírgula.
+//
+// Rotas (todas exigem o cabeçalho X-Chave-Acesso):
+//   GET  /empresas                         apelidos e ambiente (sem CNPJ e sem credenciais)
+//   POST /solicitar   {apelido, tipo}      tipo: debitos | creditos | pagamentos | recolhimentos
+//   POST /darf/pcont  {apelido, pa, opcao, valor}
+//   POST /darf/rad    {apelido, chaves[], opcao, valores[]}
+//   GET  /situacao?apelido=&tiquete=
+//   GET  /resultado?apelido=&tiquete=      baixa o arquivo (URL assinada) e devolve o JSON
+
+const API = 'https://api.receitafederal.gov.br';
+const URL_TOKEN = API + '/token';
+const BASE = {producao: API + '/apuracao-cbs/v2', restrita: API + '/prr-apuracao-cbs/v2'};
+const TIPOS = ['debitos', 'creditos', 'pagamentos', 'recolhimentos'];
+const COTA_DIARIA = 4; // FAQ da Receita: até 4 chamadas por API, por dia e por credencial
+const ORIGENS_PADRAO = ['https://ticontora.github.io'];
+
+const memoria = new Map(); // reserva quando não há KV
+
+/* ---------- utilitários ---------- */
+function origens(env) {
+  return env.ORIGENS ? String(env.ORIGENS).split(',').map(s => s.trim()).filter(Boolean) : ORIGENS_PADRAO;
+}
+function cabecalhos(origin, env) {
+  const ok = origens(env);
+  return {
+    'Access-Control-Allow-Origin': ok.includes(origin) ? origin : ok[0],
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Chave-Acesso',
+    'Access-Control-Max-Age': '600',
+    'Vary': 'Origin',
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  };
+}
+const json = (obj, status, headers) => new Response(JSON.stringify(obj), {status, headers});
+const erro = (status, codigo, mensagem, headers) => json({erro: {codigo, mensagem}}, status, headers);
+
+// Comparação em tempo constante (não revela quantos caracteres batem)
+function iguais(a, b) {
+  const x = new TextEncoder().encode(String(a)), y = new TextEncoder().encode(String(b));
+  let dif = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) dif |= (x[i] || 0) ^ (y[i] || 0);
+  return dif === 0;
+}
+function credenciais(env) {
+  try {
+    const lista = JSON.parse(env.RFB_CREDENCIAIS || '[]');
+    return Array.isArray(lista) ? lista : [];
+  } catch (e) { return []; }
+}
+const base8 = c => String(c || '').replace(/\D/g, '').slice(0, 8);
+// Dia em Brasília (a cota da Receita reinicia à 00:00)
+const diaBrasilia = agora => new Date(agora - 3 * 3600000).toISOString().slice(0, 10);
+
+async function kvGet(env, k) {
+  if (env.TOKENS) { const v = await env.TOKENS.get(k); return v ? JSON.parse(v) : null; }
+  const m = memoria.get(k); if (!m) return null;
+  if (m.ate && m.ate < Date.now()) { memoria.delete(k); return null; }
+  return m.v;
+}
+async function kvPut(env, k, v, ttlSeg) {
+  if (env.TOKENS) return env.TOKENS.put(k, JSON.stringify(v), {expirationTtl: Math.max(60, ttlSeg)});
+  memoria.set(k, {v, ate: Date.now() + ttlSeg * 1000});
+}
+async function kvDel(env, k) { if (env.TOKENS) return env.TOKENS.delete(k); memoria.delete(k); }
+
+/* ---------- token OAuth 2.0 (client credentials) ---------- */
+// A Receita limita a 2 tokens por hora: o token (válido por 1 h) é guardado e reaproveitado.
+async function token(env, cred) {
+  const k = 'tk:' + cred.clientId;
+  const salvo = await kvGet(env, k);
+  if (salvo && salvo.expira > Date.now() + 60000) return salvo.token;
+  const r = await fetch(URL_TOKEN, {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Basic ' + btoa(cred.clientId + ':' + cred.clientSecret),
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Accept': 'application/json',
+    },
+    body: 'grant_type=client_credentials',
+  });
+  if (!r.ok) {
+    const e = new Error('A Receita recusou a credencial (HTTP ' + r.status + '). Confira o client_id/client_secret gerados em "Gerar Credencial de Acesso para API".');
+    e.status = r.status === 429 ? 429 : 502; e.codigo = r.status === 429 ? 'LIMITE_TOKENS' : 'CREDENCIAL_RECUSADA';
+    throw e;
+  }
+  const j = await r.json();
+  if (!j.access_token) { const e = new Error('Resposta de token sem access_token.'); e.status = 502; e.codigo = 'TOKEN_INVALIDO'; throw e; }
+  const seg = Number(j.expires_in) > 0 ? Number(j.expires_in) : 3600;
+  await kvPut(env, k, {token: j.access_token, expira: Date.now() + seg * 1000}, seg);
+  return j.access_token;
+}
+
+async function chamarReceita(env, cred, metodo, caminho, corpo) {
+  const tk = await token(env, cred);
+  const r = await fetch(BASE[cred.ambiente === 'restrita' ? 'restrita' : 'producao'] + caminho, {
+    method: metodo,
+    headers: Object.assign({'Authorization': 'Bearer ' + tk, 'Accept': 'application/json'}, corpo ? {'Content-Type': 'application/json'} : {}),
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  if (r.status === 401) await kvDel(env, 'tk:' + cred.clientId); // força um token novo na próxima vez
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = null; }
+  return {status: r.status, corpo: j};
+}
+
+/* ---------- cota diária por credencial e API ---------- */
+async function consumirCota(env, cred, api) {
+  const k = 'cota:' + cred.clientId + ':' + api + ':' + diaBrasilia(Date.now());
+  const n = (await kvGet(env, k)) || 0;
+  if (n >= COTA_DIARIA) return {ok: false, usadas: n};
+  await kvPut(env, k, n + 1, 26 * 3600);
+  return {ok: true, usadas: n + 1};
+}
+async function cotas(env, cred) {
+  const dia = diaBrasilia(Date.now()), out = {};
+  for (const api of TIPOS.concat(['pcont', 'rad'])) out[api] = (await kvGet(env, 'cota:' + cred.clientId + ':' + api + ':' + dia)) || 0;
+  return out;
+}
+
+/* ---------- validação de entrada ---------- */
+const TIQUETE = /^[A-Za-z0-9._:-]{1,120}$/;
+const PA = /^(0[1-9]|1[0-2])\/20\d\d$/;
+const OPCOES = ['PAGAMENTO_TOTAL', 'PAGAMENTO_PARCIAL'];
+const valorOk = v => typeof v === 'number' && isFinite(v) && v > 0 && Math.round(v * 100) === v * 100;
+
+async function lerCorpo(request) {
+  const t = await request.text();
+  if (t.length > 20000) return null;
+  try { return JSON.parse(t || '{}'); } catch (e) { return null; }
+}
+
+/* ---------- roteamento ---------- */
+export default {
+  async fetch(request, env) {
+    env = env || {};
+    const h = cabecalhos(request.headers.get('Origin') || '', env);
+    if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: h});
+    if (!env.CHAVE_ACESSO || String(env.CHAVE_ACESSO).length < 24) return erro(503, 'NAO_CONFIGURADO', 'O segredo CHAVE_ACESSO não foi configurado no servidor (mínimo de 24 caracteres).', h);
+    if (!iguais(request.headers.get('X-Chave-Acesso') || '', env.CHAVE_ACESSO)) return erro(401, 'CHAVE_INVALIDA', 'Chave de acesso do servidor incorreta.', h);
+
+    const url = new URL(request.url);
+    const rota = url.pathname.replace(/\/+$/, '') || '/';
+    const lista = credenciais(env);
+    const achar = apelido => lista.find(c => c.apelido === apelido && c.clientId && c.clientSecret && base8(c.cnpj).length === 8);
+
+    try {
+      if (request.method === 'GET' && rota === '/empresas') {
+        const out = [];
+        for (const c of lista) if (c.apelido) out.push({apelido: c.apelido, ambiente: c.ambiente === 'restrita' ? 'restrita' : 'producao', completa: !!achar(c.apelido), cotas: achar(c.apelido) ? await cotas(env, c) : null});
+        return json({empresas: out, cotaDiaria: COTA_DIARIA}, 200, h);
+      }
+
+      if (request.method === 'POST' && (rota === '/solicitar' || rota === '/darf/pcont' || rota === '/darf/rad')) {
+        const b = await lerCorpo(request);
+        if (!b) return erro(400, 'CORPO_INVALIDO', 'Corpo da requisição inválido.', h);
+        const cred = achar(b.apelido);
+        if (!cred) return erro(404, 'EMPRESA_DESCONHECIDA', 'Apelido sem credencial completa no servidor.', h);
+        let api, caminho, corpo;
+        if (rota === '/solicitar') {
+          if (!TIPOS.includes(b.tipo)) return erro(400, 'TIPO_INVALIDO', 'Tipo deve ser ' + TIPOS.join(', ') + '.', h);
+          api = b.tipo; caminho = '/' + b.tipo + '/' + base8(cred.cnpj); corpo = {urlRetorno: ''};
+        } else if (rota === '/darf/pcont') {
+          if (!PA.test(b.pa || '')) return erro(400, 'PA_INVALIDO', 'Período de apuração no formato mm/aaaa.', h);
+          if (!OPCOES.includes(b.opcao)) return erro(400, 'OPCAO_INVALIDA', 'Opção de pagamento inválida.', h);
+          if (b.opcao === 'PAGAMENTO_PARCIAL' && !valorOk(b.valor)) return erro(400, 'VALOR_INVALIDO', 'Informe o valor do DARF parcial.', h);
+          api = 'pcont'; caminho = '/pcont/' + base8(cred.cnpj);
+          corpo = {urlRetorno: '', pa: b.pa, opcaoPagamento: b.opcao};
+          if (b.opcao === 'PAGAMENTO_PARCIAL') corpo.valorDarfParcial = b.valor;
+        } else {
+          const ch = Array.isArray(b.chaves) ? b.chaves.map(String) : [];
+          if (!ch.length || ch.length > 99 || ch.some(c => !/^\d{44}$/.test(c)) || new Set(ch).size !== ch.length) return erro(400, 'CHAVES_INVALIDAS', 'Informe de 1 a 99 chaves de 44 dígitos, sem repetir.', h);
+          if (!OPCOES.includes(b.opcao)) return erro(400, 'OPCAO_INVALIDA', 'Opção de pagamento inválida.', h);
+          api = 'rad'; caminho = '/rad/' + base8(cred.cnpj);
+          corpo = {urlRetorno: '', chaveDFE: ch, opcaoPagamento: b.opcao};
+          if (b.opcao === 'PAGAMENTO_PARCIAL') {
+            const v = Array.isArray(b.valores) ? b.valores : [];
+            if (v.length !== ch.length || !v.every(valorOk)) return erro(400, 'VALORES_INVALIDOS', 'Um valor por chave, na mesma ordem.', h);
+            corpo.valorDarfParcial = v;
+          }
+        }
+        const cota = await consumirCota(env, cred, api);
+        if (!cota.ok) return erro(429, 'COTA_ESGOTADA', 'As ' + COTA_DIARIA + ' chamadas de hoje desta API já foram usadas para esta empresa. A cota reinicia à meia-noite (Brasília).', h);
+        const r = await chamarReceita(env, cred, 'POST', caminho, corpo);
+        if (r.status === 201 || r.status === 200) return json({tiquete: r.corpo && r.corpo.tiqueteSolicitacao, tEASegundos: r.corpo && r.corpo.tEASegundos, usadasHoje: cota.usadas}, 201, h);
+        return json({erro: {codigo: (r.corpo && r.corpo.codigoErro) || 'HTTP_' + r.status, mensagem: (r.corpo && r.corpo.mensagemErro) || 'A Receita respondeu HTTP ' + r.status + '.', dadosInvalidos: r.corpo && r.corpo.dadosInvalidos}, usadasHoje: cota.usadas}, r.status >= 500 ? 502 : r.status, h);
+      }
+
+      if (request.method === 'GET' && (rota === '/situacao' || rota === '/resultado')) {
+        const cred = achar(url.searchParams.get('apelido'));
+        const tq = url.searchParams.get('tiquete') || '';
+        if (!cred) return erro(404, 'EMPRESA_DESCONHECIDA', 'Apelido sem credencial completa no servidor.', h);
+        if (!TIQUETE.test(tq)) return erro(400, 'TIQUETE_INVALIDO', 'Tíquete inválido.', h);
+        if (rota === '/situacao') {
+          const r = await chamarReceita(env, cred, 'GET', '/situacao/' + encodeURIComponent(tq));
+          if (r.status !== 200) return json({erro: {codigo: (r.corpo && r.corpo.codigoErro) || 'HTTP_' + r.status, mensagem: (r.corpo && r.corpo.mensagemErro) || 'A Receita respondeu HTTP ' + r.status + '.'}}, r.status >= 500 ? 502 : r.status, h);
+          return json(r.corpo || {}, 200, h);
+        }
+        const d = await chamarReceita(env, cred, 'GET', '/download/' + encodeURIComponent(tq));
+        if (d.status !== 200 || !d.corpo || !d.corpo.urlAssinada) return json({erro: {codigo: (d.corpo && d.corpo.codigoErro) || 'HTTP_' + d.status, mensagem: (d.corpo && d.corpo.mensagemErro) || 'Arquivo ainda indisponível.'}}, d.status === 404 ? 404 : d.status >= 500 ? 502 : d.status, h);
+        if (d.corpo.urlAssinadaExpiraEm && Date.parse(d.corpo.urlAssinadaExpiraEm) < Date.now()) return erro(410, 'URL_EXPIRADA', 'O link do arquivo expirou. Faça uma nova solicitação.', h);
+        const u = new URL(d.corpo.urlAssinada);
+        if (u.protocol !== 'https:') return erro(502, 'URL_SUSPEITA', 'Link do arquivo não usa HTTPS.', h);
+        // GET simples, sem token e sem cabeçalhos extras (exigência da URL pré-assinada)
+        const a = await fetch(u.toString());
+        if (!a.ok) return erro(502, 'DOWNLOAD_FALHOU', 'Falha ao baixar o arquivo da Receita (HTTP ' + a.status + ').', h);
+        const texto = await a.text();
+        try { return json(JSON.parse(texto), 200, h); } catch (e) { return erro(502, 'ARQUIVO_INVALIDO', 'O arquivo da Receita não é JSON.', h); }
+      }
+
+      return erro(404, 'ROTA_INVALIDA', 'Rota inexistente.', h);
+    } catch (e) {
+      return erro(e.status || 502, e.codigo || 'FALHA', e.message || 'Falha ao falar com a Receita.', h);
+    }
+  },
+};
+
+// Para os testes automatizados
+export const _interno = {diaBrasilia, iguais, base8, memoria, BASE, URL_TOKEN};

@@ -1,0 +1,177 @@
+// API da Apuração Assistida da CBS: conversão do retorno, mescla incremental e servidor intermediário.
+const test = require('node:test');
+const assert = require('node:assert');
+const R = require('../motor/apuracao-rfb.js');
+const A = require('../motor/apuracao.js');
+
+const CH1 = '35261212345678000190550010000000011000000011';
+const CH2 = '35261298765432000110550010000000021000000022';
+
+const DEBITOS = {tiqueteSolicitacao: 't1', ni: '12345678', niConsumidor: '12345678000190', geradoEm: '2026-12-10T12:00:00Z', apuracao: [
+  {pa: '11/2026', debitos: [{origem: 0, documento: 55, chave: CH1, emissao: '2026-11-05T10:00:00Z', registro: '2026-11-05T10:01:00Z', atualizacao: '2026-12-01T00:00:00Z',
+    cbs: {apurado: 900, extinto: 600, saldoDevedor: 300}}]}]};
+const CREDITOS = {tiqueteSolicitacao: 't2', ni: '12345678', niConsumidor: '12345678000190', geradoEm: '2026-12-10T12:00:00Z', apuracao: [
+  {pa: '11/2026', creditos: [{origem: 0, documento: 55, chave: CH2, emissao: '2026-11-08T10:00:00Z', registro: '2026-11-08T10:00:00Z', atualizacao: '2026-12-02T00:00:00Z',
+    cbs: {apurado: 450, apropriacao: {aApropriar: 150, apropriado: 300, utilizacao: {utilizado: 100, naoUtilizado: {saldoCredor: 200}}}}}]}]};
+
+test('débitos viram linhas do extrato: extinto = apurado − saldo devedor', () => {
+  const c = R.converter('debitos', DEBITOS);
+  assert.strictEqual(c.linhas.length, 1);
+  const l = c.linhas[0];
+  assert.strictEqual(l.lado, 'debito'); assert.strictEqual(l.chave, CH1); assert.strictEqual(l.competencia, '2026-11');
+  assert.strictEqual(l.vcbs, 900); assert.strictEqual(l.extCbs, 600); assert.strictEqual(l.emit.cnpj, '12345678');
+  assert.strictEqual(l.vibs, null); assert.strictEqual(l.vbc, null); assert.strictEqual(l.modelo, '55');
+});
+
+test('créditos: apropriado vira o efetivado; situação parcial no Gestor', () => {
+  const c = R.converter('creditos', CREDITOS);
+  const l = c.linhas[0];
+  assert.strictEqual(l.aprCbs, 300); assert.strictEqual(l.vcbs, 450); assert.strictEqual(l.rfb.saldoCredor, 200);
+  const base = A.montarBase({fisco: c.linhas}, []);
+  const d = base.docs[0];
+  assert.strictEqual(A.situacao(d, 'cbs'), 'apropriado_parcial');
+  assert.strictEqual(A.naoEfetivado(d, 'cbs'), 150);
+});
+
+test('arquivo sem movimento devolve lista vazia, sem erro', () => {
+  const c = R.converter('debitos', {ni: '12345678', geradoEm: '2026-12-10T00:00:00Z', apuracao: []});
+  assert.deepStrictEqual(c.linhas, []); assert.deepStrictEqual(c.erros, []);
+});
+
+test('mescla incremental: atualiza por chave, ignora versão mais antiga e preserva o nome da contraparte', () => {
+  const v1 = R.converter('debitos', DEBITOS).linhas;
+  v1[0].dest = {cnpj: '98765432000110', nome: 'Cliente X'};
+  const novo = JSON.parse(JSON.stringify(DEBITOS));
+  novo.apuracao[0].debitos[0].cbs = {apurado: 900, extinto: 900, saldoDevedor: 0};
+  novo.apuracao[0].debitos[0].atualizacao = '2026-12-09T00:00:00Z';
+  const r = R.mesclar(v1, R.converter('debitos', novo).linhas);
+  assert.strictEqual(r.atualizadas, 1); assert.strictEqual(r.linhas[0].extCbs, 900); assert.strictEqual(r.linhas[0].dest.nome, 'Cliente X');
+  const velho = JSON.parse(JSON.stringify(DEBITOS)); velho.apuracao[0].debitos[0].atualizacao = '2026-11-01T00:00:00Z';
+  const r2 = R.mesclar(r.linhas, R.converter('debitos', velho).linhas);
+  assert.strictEqual(r2.ignoradas, 1); assert.strictEqual(r2.linhas[0].extCbs, 900);
+});
+
+test('sem base, alíquota e IBS na API: a conciliação compara só a CBS', () => {
+  const fisco = R.converter('debitos', DEBITOS).linhas;
+  const xml = [{chave: CH1, emit: {cnpj: '12345678000190', nome: 'Empresa'}, dest: {cnpj: '98765432000110', nome: 'Cliente'}, data: '2026-11-05', vbc: 10000, pcbs: 9, vcbs: 900, vibs: 100}];
+  const base = A.montarBase({fisco, xml}, [{cnpj: '12345678000190', nome: 'Empresa'}]);
+  const conc = A.conciliar(base.docs, 'xml', 'debito');
+  assert.strictEqual(conc.grupos.conciliado.length, 1, JSON.stringify(conc.grupos.divergente.map(x => x.campos)));
+  xml[0].vcbs = 950;
+  const conc2 = A.conciliar(A.montarBase({fisco, xml}, []).docs, 'xml', 'debito');
+  assert.deepStrictEqual(conc2.grupos.divergente[0].campos, ['vcbs']);
+});
+
+test('pagamentos e DARF', () => {
+  const p = R.converterPagamentos({apuracao: [{dataArrecadacao: '2026-12-05', pagamentos: [{numeroDARF: '07', tipo: 1, composicao: [{pa: '11/2026', vencimento: '2026-12-20', chaveDFE: CH2, principal: 50, multa: 0, juros: 0, total: 50}]}]}]});
+  assert.strictEqual(p[0].tipo, 'RAD'); assert.strictEqual(p[0].competencia, '2026-11'); assert.strictEqual(p[0].total, 50);
+  const ok = R.lerDarf({cdRetorno: 'DARF_GERADO', darf: {codigoBarras: '8581', chavePIX: 'pix', linkDarfPDF: 'https://x.receita.fazenda.gov.br/d.pdf'}, informacoesPagamento: {dataMaximaPagamento: '2026-12-31', valorDarfPrincipal: 300, valorDarfTotal: 300}});
+  assert.ok(ok.ok); assert.strictEqual(ok.total, 300); assert.ok(R.linkSeguro(ok.pdf));
+  assert.ok(!R.linkSeguro('https://gov.br.exemplo.com/x')); assert.ok(!R.linkSeguro('http://receita.gov.br/x'));
+  const nao = R.lerDarf({cdRetorno: 'DADOS_DE_ENTRADA_INVALIDOS', dadosInvalidos: ['pa']});
+  assert.ok(!nao.ok); assert.deepStrictEqual(nao.invalidos, ['pa']);
+});
+
+test('cota diária conta só pedidos aceitos e reinicia à meia-noite de Brasília', () => {
+  const h = [
+    {apelido: 'a', api: 'debitos', tiquete: '1', criadaEm: '2026-12-15T02:59:00Z'}, // 23:59 do dia 14 em Brasília
+    {apelido: 'a', api: 'debitos', tiquete: '2', criadaEm: '2026-12-15T03:01:00Z'},
+    {apelido: 'a', api: 'debitos', criadaEm: '2026-12-15T04:00:00Z'}, // falhou no envio
+    {apelido: 'a', api: 'creditos', tiquete: '3', criadaEm: '2026-12-15T04:00:00Z'}];
+  assert.strictEqual(R.usadasHoje(h, 'a', 'debitos', Date.parse('2026-12-15T15:00:00Z')), 1);
+  assert.ok(R.vencida({situacao: 'PENDENTE', criadaEm: '2026-12-15T10:00:00Z'}, Date.parse('2026-12-15T14:01:00Z')));
+  assert.ok(!R.vencida({situacao: 'CONCLUIDA', criadaEm: '2026-12-15T10:00:00Z'}, Date.parse('2026-12-15T14:01:00Z')));
+});
+
+/* ---------- servidor intermediário, com a Receita simulada ---------- */
+const CHAVE = 'uma-frase-de-acesso-bem-comprida-123';
+const ENV = {CHAVE_ACESSO: CHAVE, RFB_CREDENCIAIS: JSON.stringify([
+  {apelido: 'cliente-a', cnpj: '12.345.678/0001-90', clientId: 'id-a', clientSecret: 'segredo-a', ambiente: 'producao'},
+  {apelido: 'cliente-b', cnpj: '98765432', clientId: 'id-b', clientSecret: 'segredo-b', ambiente: 'restrita'},
+  {apelido: 'incompleta', cnpj: '11111111'}])};
+
+function receitaFalsa() {
+  const chamadas = [];
+  const fetchFalso = async (url, op) => {
+    op = op || {};
+    chamadas.push({url: String(url), metodo: op.method || 'GET', headers: op.headers || {}, body: op.body});
+    const u = String(url);
+    const r = (obj, status) => new Response(JSON.stringify(obj), {status: status || 200, headers: {'Content-Type': 'application/json'}});
+    if (u.endsWith('/token')) return r({access_token: 'tk-' + chamadas.length, expires_in: 3600, token_type: 'Bearer'});
+    if (/\/(debitos|creditos|pagamentos|pcont|rad)\/\d{8}$/.test(u)) return r({tiqueteSolicitacao: 'TQ1', tEASegundos: 30}, 201);
+    if (/\/situacao\/TQ1$/.test(u)) return r({situacao: 'CONCLUIDA'});
+    if (/\/download\/TQ1$/.test(u)) return r({urlAssinada: 'https://s3.exemplo/arq?X-Amz=1', urlAssinadaExpiraEm: new Date(Date.now() + 600000).toISOString()});
+    if (u.startsWith('https://s3.exemplo/')) return r(DEBITOS);
+    return r({codigoErro: 'X', mensagemErro: 'rota falsa'}, 404);
+  };
+  return {chamadas, fetchFalso};
+}
+async function worker() { return (await import('../worker/apuracao-rfb.mjs')).default; }
+const req = (caminho, op) => new Request('https://w.exemplo' + caminho, Object.assign({headers: {'X-Chave-Acesso': CHAVE, 'Origin': 'https://ticontora.github.io', 'Content-Type': 'application/json'}}, op || {}));
+
+test('servidor: recusa sem chave, lista empresas sem CNPJ nem credencial', async () => {
+  const W = await worker();
+  const sem = await W.fetch(new Request('https://w.exemplo/empresas'), ENV);
+  assert.strictEqual(sem.status, 401);
+  const curta = await W.fetch(req('/empresas'), {CHAVE_ACESSO: 'curta'});
+  assert.strictEqual(curta.status, 503);
+  const r = await W.fetch(req('/empresas'), ENV);
+  const j = await r.json();
+  assert.strictEqual(r.status, 200);
+  assert.deepStrictEqual(j.empresas.map(e => [e.apelido, e.ambiente, e.completa]), [['cliente-a', 'producao', true], ['cliente-b', 'restrita', true], ['incompleta', 'producao', false]]);
+  const texto = JSON.stringify(j);
+  assert.ok(!/segredo|id-a|12345678|98765432/.test(texto), 'vazou dado sensível: ' + texto);
+  assert.strictEqual(r.headers.get('Access-Control-Allow-Origin'), 'https://ticontora.github.io');
+});
+
+test('servidor: fluxo completo solicitar → situação → resultado, com token reaproveitado', async () => {
+  const W = await worker();
+  const {chamadas, fetchFalso} = receitaFalsa();
+  const original = global.fetch; global.fetch = fetchFalso;
+  try {
+    const env = Object.assign({}, ENV, {RFB_CREDENCIAIS: ENV.RFB_CREDENCIAIS.replace(/id-a/g, 'id-fluxo')});
+    const s = await W.fetch(req('/solicitar', {method: 'POST', body: JSON.stringify({apelido: 'cliente-a', tipo: 'debitos'})}), env);
+    assert.strictEqual(s.status, 201);
+    assert.strictEqual((await s.json()).tiquete, 'TQ1');
+    const tk = chamadas.find(c => c.url.endsWith('/token'));
+    assert.strictEqual(tk.headers.Authorization, 'Basic ' + Buffer.from('id-fluxo:segredo-a').toString('base64'));
+    assert.strictEqual(tk.body, 'grant_type=client_credentials');
+    const sol = chamadas.find(c => /\/debitos\//.test(c.url));
+    assert.strictEqual(sol.url, 'https://api.receitafederal.gov.br/apuracao-cbs/v2/debitos/12345678');
+    assert.deepStrictEqual(JSON.parse(sol.body), {urlRetorno: ''});
+    const st = await (await W.fetch(req('/situacao?apelido=cliente-a&tiquete=TQ1'), env)).json();
+    assert.strictEqual(st.situacao, 'CONCLUIDA');
+    const res = await W.fetch(req('/resultado?apelido=cliente-a&tiquete=TQ1'), env);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual((await res.json()).apuracao[0].debitos[0].chave, CH1);
+    const s3 = chamadas.find(c => c.url.startsWith('https://s3.exemplo/'));
+    assert.ok(!s3.headers.Authorization, 'URL assinada não pode receber o token');
+    assert.strictEqual(chamadas.filter(c => c.url.endsWith('/token')).length, 1, 'token deve ser reaproveitado');
+  } finally { global.fetch = original; }
+});
+
+test('servidor: ambiente restrito, DARF RAD validado e cota de 4 por dia', async () => {
+  const W = await worker();
+  const {chamadas, fetchFalso} = receitaFalsa();
+  const original = global.fetch; global.fetch = fetchFalso;
+  try {
+    const env = Object.assign({}, ENV, {RFB_CREDENCIAIS: ENV.RFB_CREDENCIAIS.replace(/id-b/g, 'id-cota')});
+    const ruim = await W.fetch(req('/darf/rad', {method: 'POST', body: JSON.stringify({apelido: 'cliente-b', chaves: ['123'], opcao: 'PAGAMENTO_TOTAL'})}), env);
+    assert.strictEqual(ruim.status, 400);
+    const parcialErrado = await W.fetch(req('/darf/rad', {method: 'POST', body: JSON.stringify({apelido: 'cliente-b', chaves: [CH1, CH2], opcao: 'PAGAMENTO_PARCIAL', valores: [10]})}), env);
+    assert.strictEqual(parcialErrado.status, 400);
+    for (let i = 0; i < 4; i++) {
+      const ok = await W.fetch(req('/darf/rad', {method: 'POST', body: JSON.stringify({apelido: 'cliente-b', chaves: [CH1, CH2], opcao: 'PAGAMENTO_PARCIAL', valores: [10.5, 2]})}), env);
+      assert.strictEqual(ok.status, 201, 'chamada ' + (i + 1));
+    }
+    const quinta = await W.fetch(req('/darf/rad', {method: 'POST', body: JSON.stringify({apelido: 'cliente-b', chaves: [CH1], opcao: 'PAGAMENTO_TOTAL'})}), env);
+    assert.strictEqual(quinta.status, 429);
+    const rad = chamadas.find(c => /\/rad\//.test(c.url));
+    assert.strictEqual(rad.url, 'https://api.receitafederal.gov.br/prr-apuracao-cbs/v2/rad/98765432');
+    assert.deepStrictEqual(JSON.parse(rad.body), {urlRetorno: '', chaveDFE: [CH1, CH2], opcaoPagamento: 'PAGAMENTO_PARCIAL', valorDarfParcial: [10.5, 2]});
+    const pc = await W.fetch(req('/darf/pcont', {method: 'POST', body: JSON.stringify({apelido: 'cliente-b', pa: '13/2026', opcao: 'PAGAMENTO_TOTAL'})}), env);
+    assert.strictEqual(pc.status, 400);
+    const tq = await W.fetch(req('/situacao?apelido=cliente-b&tiquete=' + encodeURIComponent('../x')), env);
+    assert.strictEqual(tq.status, 400);
+  } finally { global.fetch = original; }
+});

@@ -92,7 +92,7 @@
     sub.innerHTML = nDocs
       ? esc(conf.empresas.length + ' empresa(s) · ' + nDocs + ' documento(s) · data-base ' + dBR(X.dataBase) +
         (dados.dataExtrato ? ' · extrato de ' + dBR(dados.dataExtrato) : '')) + (dados.demo ? ' ' + chip('Dados de demonstração (fictícios)', 'warn') : '')
-      : 'Importe os XMLs, o extrato da apuração e, se tiver, a exportação do ERP. Ou carregue a demonstração.';
+      : 'Busque débitos e créditos na Receita Federal ou importe os XMLs, o extrato e o ERP. Ou carregue a demonstração.';
     const sel = $('aa-comp');
     sel.innerHTML = '<option value="">Todas</option>' + X.comps.slice().reverse().map(c => '<option value="' + c + '"' + (S.filtro.competencia === c ? ' selected' : '') + '>' + compBR(c) + '</option>').join('');
     $('aa-trib').value = conf.tributo;
@@ -102,13 +102,13 @@
       const at = b.dataset.aba === S.aba; b.classList.toggle('ativa', at); b.setAttribute('aria-selected', at ? 'true' : 'false');
     });
     const c = $('aa-conteudo');
-    if (!nDocs && S.aba !== 'importar' && S.aba !== 'config') { c.innerHTML = vazio(); return; }
-    c.innerHTML = ({visao: renderVisao, docs: renderDocs, conc: renderConc, fila: renderFila, config: renderConfig, importar: renderImportar}[S.aba])();
+    if (!nDocs && S.aba !== 'importar' && S.aba !== 'config' && S.aba !== 'receita') { c.innerHTML = vazio(); return; }
+    c.innerHTML = ({visao: renderVisao, docs: renderDocs, conc: renderConc, fila: renderFila, config: renderConfig, importar: renderImportar, receita: renderReceita}[S.aba])();
   }
   function vazio() {
-    return '<section class="card aa-vazio"><h3>Nenhum dado ainda</h3><p>Esta seção não acessa a Receita. Ela trabalha com três arquivos que você importa: ' +
+    return '<section class="card aa-vazio"><h3>Nenhum dado ainda</h3><p>Busque os débitos e créditos de CBS direto na <b>Receita Federal</b> (API da apuração assistida) ou importe arquivos: ' +
       'os <b>XMLs das NF-e</b> da carteira, o <b>extrato da apuração assistida</b> (CSV) e, se quiser, a <b>exportação do ERP</b>.</p>' +
-      '<div class="acoes"><button class="btn" data-acao="aba" data-v="importar">Importar dados</button>' +
+      '<div class="acoes"><button class="btn" data-acao="aba" data-v="receita">Buscar na Receita</button><button class="btn-secundario" data-acao="aba" data-v="importar">Importar arquivos</button>' +
       '<button class="btn-secundario" data-acao="demo">Carregar demonstração</button></div></section>';
   }
   function renderChips() {
@@ -306,7 +306,7 @@
   }
   function detalhe(id) {
     const d = X.enr.find(x => x.id === id); if (!d) return;
-    const f = (o, k) => o ? (k === 'pcbs' ? String(o[k]).replace('.', ',') + '%' : brl(o[k])) : '—';
+    const f = (o, k) => o && o[k] != null ? (k === 'pcbs' ? String(o[k]).replace('.', ',') + '%' : brl(o[k])) : '—';
     const dif = d.xml && d.fisco ? A.comparar(d.xml, d.fisco, conf.cfg.tolerancia) : [];
     const acoes = X.exec.acoes.filter(a => a.doc.id === id);
     const linha = (rot, k) => '<tr' + (dif.indexOf(k) >= 0 ? ' class="dif"' : '') + '><th>' + rot + '</th><td class="n">' + f(d.xml, k) + '</td><td class="n">' + f(d.fisco, k) + '</td><td class="n">' + f(d.erp, k) + '</td></tr>';
@@ -555,6 +555,32 @@
     return '';
   }
 
+  /* ===== Receita Federal (API da apuração assistida da CBS) ===== */
+  const ctxReceita = {
+    msg, render, confirmar,
+    // Débitos/créditos vindos da API entram como "Apuração do Fisco", mesclados por chave (a API é incremental)
+    aplicarFisco(linhas, geradoEm) {
+      if (dados.demo) { dados = dadosVazios(); conf.empresas = []; conf.decisoes = {}; conf.saldos = {}; conf.dataBase = ''; salvarConf(); }
+      const R = window.Motor.apuracaoRfb, r = R.mesclar(dados.fisco, linhas);
+      dados.fisco = r.linhas; dados.demo = false;
+      const dia = String(geradoEm || '').slice(0, 10);
+      if (dia && (!dados.dataExtrato || dia > dados.dataExtrato)) dados.dataExtrato = dia; else if (!dados.dataExtrato) dados.dataExtrato = hoje();
+      dados.arquivos = (dados.arquivos || []).concat({quando: new Date().toLocaleString('pt-BR'), tipo: 'Receita (API)', texto: linhas.length + ' registro(s): ' + r.incluidas + ' novo(s), ' + r.atualizadas + ' atualizado(s)'}).slice(-20);
+      salvarDados();
+      return r;
+    },
+    // Notas de crédito com RAD aprovada (ou automática) na fila, para pré-preencher o DARF de RAD
+    radPendentes(base) {
+      if (!X) return [];
+      return X.exec.acoes.filter(a => a.tratativa === 'rad' && a.status === 'pronta' && a.doc.empresa.base === base).slice(0, 99).map(a => ({chave: a.doc.chave, valor: a.valor}));
+    },
+  };
+  function renderReceita() {
+    if (!window.ApuracaoRfbUI) return '<section class="card"><p>Módulo da Receita não carregado.</p></section>';
+    setTimeout(() => window.ApuracaoRfbUI.depois($('main-apuracao')), 0);
+    return window.ApuracaoRfbUI.html(ctxReceita);
+  }
+
   /* ===== Importar ===== */
   function renderImportar() {
     const arq = dados.arquivos || [];
@@ -563,7 +589,7 @@
       (modelo ? ' <button type="button" class="aa-link" data-acao="modelo" data-v="' + k + '">Baixar modelo</button>' : '') +
       '<p class="aa-nota">' + (dados[k] || []).length + ' registro(s) carregado(s)' + (k === 'fisco' && dados.dataExtrato ? ' · extrato de ' + dBR(dados.dataExtrato) : '') + '</p></div>';
     return '<section class="card"><div class="aa-cardcab"><h3>Importar dados</h3></div>' +
-      '<p class="aa-alerta info">Tudo fica neste navegador. Nada é enviado para servidor. Esta seção não consulta a Receita: o extrato da apuração precisa ser exportado do portal e importado aqui.</p>' +
+      '<p class="aa-alerta info">Tudo fica neste navegador. Para buscar débitos e créditos direto da Receita, use a aba <button type="button" class="aa-link" data-acao="aba" data-v="receita">Receita Federal</button>; aqui você importa arquivos.</p>' +
       '<label class="check"><input type="checkbox" id="aa-imp-acrescentar" checked> Acrescentar ao que já existe (desmarque para substituir)</label>' +
       '<div class="aa-imps">' +
       bloco('xml', '1. XMLs das NF-e', 'Notas de entrada e saída da carteira (grupo IBSCBS, NT 2025.002). O lado é decidido pela empresa: destinatário na carteira = crédito; emitente na carteira = débito.', '.xml,text/xml', true, false) +
@@ -708,7 +734,7 @@
     baixar(nome, A.csv(l, colunas)); msg(l.length + ' linha(s) exportada(s) em ' + nome + '.', 'ok');
   }
   const colDoc = [[a => a.doc.empresa.nome, 'empresa'], [a => a.doc.empresa.cnpj, 'cnpj_empresa'], [a => a.doc.contraparte.nome, 'contraparte'], [a => a.doc.contraparte.cnpj, 'cnpj_contraparte'], [a => a.doc.chave, 'chave'], [a => dBR(a.doc.data), 'emissao']];
-  const dec = v => String(A.r2(v).toFixed(2)).replace('.', ',');
+  const dec = v => v == null ? '' : String(A.r2(v).toFixed(2)).replace('.', ',');
 
   /* ===== Eventos ===== */
   function ligar() {
@@ -885,6 +911,6 @@
 
   let ligado = false;
   window.ApuracaoUI = {
-    entrar() { if (!ligado) { ligar(); ligado = true; } render(); },
+    entrar() { if (!ligado) { ligar(); ligado = true; } render(); if (window.ApuracaoRfbUI) { window.ApuracaoRfbUI.html(ctxReceita); window.ApuracaoRfbUI.depois($('main-apuracao')); } },
   };
 })();

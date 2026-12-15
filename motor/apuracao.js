@@ -3,9 +3,9 @@
  * situação de cada crédito e débito, motor de regras, fila de ações e simulação de RAD.
  *
  * Funções puras, sem DOM: o mesmo arquivo roda no navegador e no Node (testes).
- * Nada aqui consulta a Receita. Os dados vêm de arquivos que o usuário importa:
+ * Nada aqui consulta a Receita. Os dados vêm de arquivos que o usuário importa ou da API (motor/apuracao-rfb.js):
  *   - "xml":   NF-e da sua base (o que a empresa emitiu e recebeu)
- *   - "fisco": extrato da apuração assistida (layout próprio, ver MODELO_EXTRATO)
+ *   - "fisco": extrato da apuração assistida (layout próprio, ver MODELO_EXTRATO, ou retorno da API da Receita)
  *   - "erp":   exportação do ERP (opcional)
  *
  * PREMISSAS que dependem de confirmação estão marcadas com "PREMISSA".
@@ -316,7 +316,7 @@
     (fontes.fisco || []).forEach(l => {
       garantirEmpresa(l.lado === 'credito' ? l.dest : l.emit);
       const d = obter(l.lado, l);
-      d.fisco = {vbc: l.vbc, pcbs: l.pcbs, vcbs: l.vcbs, vibs: l.vibs, aprCbs: l.aprCbs, aprIbs: l.aprIbs, extCbs: l.extCbs, extIbs: l.extIbs, forma: l.forma};
+      d.fisco = {vbc: l.vbc, pcbs: l.pcbs, vcbs: l.vcbs, vibs: l.vibs, aprCbs: l.aprCbs, aprIbs: l.aprIbs, extCbs: l.extCbs, extIbs: l.extIbs, forma: l.forma, rfb: l.rfb || null};
     });
     const semEmpresa = [];
     (fontes.xml || []).forEach(n => {
@@ -474,12 +474,13 @@
   }
 
   /* ===== Conciliação em três vias ===== */
+  // Campo null = fonte sem esse dado (ex.: a API da Receita não traz base, alíquota nem IBS): não conta como divergência
   function comparar(a, b, tol) {
-    const dif = [];
-    if (Math.abs(a.vbc - b.vbc) > tol) dif.push('vbc');
-    if (Math.abs(a.pcbs - b.pcbs) > 0.0001) dif.push('pcbs');
-    if (Math.abs(a.vcbs - b.vcbs) > tol) dif.push('vcbs');
-    if (Math.abs(a.vibs - b.vibs) > tol) dif.push('vibs');
+    const dif = [], tem = k => a[k] != null && b[k] != null;
+    if (tem('vbc') && Math.abs(a.vbc - b.vbc) > tol) dif.push('vbc');
+    if (tem('pcbs') && Math.abs(a.pcbs - b.pcbs) > 0.0001) dif.push('pcbs');
+    if (tem('vcbs') && Math.abs(a.vcbs - b.vcbs) > tol) dif.push('vcbs');
+    if (tem('vibs') && Math.abs(a.vibs - b.vibs) > tol) dif.push('vibs');
     return dif;
   }
   // par: 'xml' (sua base × Fisco) ou 'erp' (ERP × Fisco)
@@ -662,7 +663,7 @@
     const {docsEnr, cfg, dataBase, dataExtrato, execucao, semEmpresa, concluidas, avisos} = ctx;
     const on = k => !avisos || avisos[k] !== false;
     const out = [];
-    if (!dataExtrato) out.push({nivel: 'critico', chave: 'sem_extrato', texto: 'Nenhum extrato da apuração importado: créditos e débitos aparecem como "aguardando processamento".'});
+    if (!dataExtrato) out.push({nivel: 'critico', chave: 'sem_extrato', texto: 'Sem dados da apuração do Fisco (busque na aba Receita Federal ou importe o extrato): créditos e débitos aparecem como "aguardando processamento".'});
     else if (on('desatualizado') && dias(dataExtrato, dataBase) > cfg.diasDadoDesatualizado)
       out.push({nivel: 'critico', chave: 'desatualizado', texto: 'O extrato da apuração é de ' + dataExtrato.split('-').reverse().join('/') + ' (' + dias(dataExtrato, dataBase) + ' dias). Os números podem estar velhos: importe um extrato novo.'});
     const anterior = compSomar(dataBase.slice(0, 7), -1), est = estadoCompetencia(anterior, dataBase, cfg, concluidas);

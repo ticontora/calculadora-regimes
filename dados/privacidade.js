@@ -21,7 +21,11 @@
     return out;
   }
   function tamanho() { return chaves().reduce((s, k) => s + k.length + (ls.getItem(k) || '').length, 0) * 2; }
-  function apagarDados() { chaves().forEach(k => { try { ls.removeItem(k); } catch (e) {} }); }
+  function apagarDados() {
+    chaves().forEach(k => { try { ls.removeItem(k); } catch (e) {} });
+    // chave de acesso ao servidor da Receita (fica só na sessão)
+    try { Object.keys(sessionStorage).filter(k => PREFIXOS.some(p => k.indexOf(p) === 0)).forEach(k => sessionStorage.removeItem(k)); } catch (e) {}
+  }
   function apagarTudo() { apagarDados(); try { ls.removeItem(CHAVE_PREF); } catch (e) {} }
   function salvando() { const p = lerPref(); return !p || p.salvar !== false; }
 

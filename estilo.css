@@ -459,3 +459,18 @@ td.futuro{color:var(--gold-ink);font-style:italic;text-align:right !important;wh
   .tablewrap .aa-tbl td:has(> input[type=checkbox]){min-width:0}
   .aa-abas{overflow-x:auto;scrollbar-width:thin}
 }
+
+/* Gestor: aba Receita Federal (API da apuração assistida) */
+.rfb{display:grid;gap:14px}
+.rfb-acoes{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}
+.rfb-acao{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.rfb-acao small,.rfb-form small{color:var(--mut);font-size:12px}
+.rfb-darfs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.rfb-form{display:flex;flex-direction:column;gap:10px;padding:14px;border:1.5px solid var(--line2);border-radius:12px;min-width:0}
+.rfb-form h4{margin:0}
+.rfb-form textarea{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;box-sizing:border-box}
+.rfb-form:has(select[name=opcao] option[value=PAGAMENTO_TOTAL]:checked) .rfb-parcial{display:none}
+.rfb-darf{margin-top:6px;display:grid;gap:4px}
+.rfb-copia{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rfb-copia .mono{font-size:12px;word-break:break-all}
+.aa-tbl small.bad{color:var(--bad)}

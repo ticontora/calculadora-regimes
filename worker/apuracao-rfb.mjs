@@ -155,7 +155,7 @@ async function lerCorpo(request) {
 const BASE_REFORMA_URL = 'https://ticontora.github.io/calculadora-regimes/dados/base-reforma.json';
 // Modelos do plano gratuito, em ordem de preferência (se um falhar, tenta o próximo)
 const MODELOS_IA = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.1-8b-instruct'];
-const sem = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const sem = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const PARADAS = new Set('a o e de da do das dos em no na nos nas um uma para por com que qual quais como quando onde se ou ao aos sobre mais menos ser sao e eh vai fica tem ter isso esse essa este esta minha meu'.split(' '));
 const termosIA = t => sem(t).split(/[^a-z0-9%,]+/).filter(w => w.length > 1 && !PARADAS.has(w)).map(w => w.replace(/(oes|aes|eis|ais|es|s)$/, ''));
 // Tira CNPJ, CPF e números longos da pergunta: dado de cliente não vai para a IA

@@ -5,7 +5,9 @@
   'use strict';
 
   const PARAM = {
-    versao: '2026-11-16',
+    versao: '2026-12-14',
+    // CBS de referência 2027 = 10,5% (Resolução do Senado Federal 61/2026, DOU 11/12/2026, vigência na publicação; LC 214/2025, art. 349)
+    cbsRef2027: 0.105,
     limiteSimples: 4800000,
     fatorR: 0.28,
     // Faixas: [teto RBT12, alíquota nominal, parcela a deduzir] — LC 123/2006, Anexos I a V

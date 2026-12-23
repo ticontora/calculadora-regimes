@@ -33,7 +33,7 @@ const URL_TOKEN = API + '/token';
 const BASE = {producao: API + '/apuracao-cbs/v2', restrita: API + '/prr-apuracao-cbs/v2'};
 const TIPOS = ['debitos', 'creditos', 'pagamentos', 'recolhimentos'];
 const COTA_DIARIA = 4; // FAQ da Receita: até 4 chamadas por API, por dia e por credencial
-const ORIGENS_PADRAO = ['https://ticontora.github.io'];
+const ORIGENS_PADRAO = ['https://ticontora.github.io', 'https://calculadora-regimes.vercel.app'];
 
 const memoria = new Map(); // reserva quando não há KV
 

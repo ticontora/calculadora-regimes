@@ -926,7 +926,7 @@ document.addEventListener('DOMContentLoaded', function iniciar(){
       const q = new Date(rascunho.quando);
       $('rascunho').textContent = 'Rascunho de ' + q.toLocaleDateString('pt-BR') + ' às ' + q.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}) + ' recuperado';
     }
-    irPara(rascunho && rascunho.dados ? (rascunho.dados.passo || 1) : 1);
+    irPara(1); // sempre começa do primeiro passo (os valores digitados continuam salvos)
   }
   // fica fora do if: o logo do topo volta à apresentação mesmo quando a página abriu por link
   $('btn-entrar').addEventListener('click', () => {

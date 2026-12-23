@@ -1,10 +1,10 @@
 {
  "versao": 4,
- "geradoEm": "2026-12-23T02:22:12.528Z",
+ "geradoEm": "2026-12-23T02:31:57.128Z",
  "porFragmento": 40,
  "fatiasTermos": 64,
- "nDocs": 1685,
- "nCurados": 28,
+ "nDocs": 1693,
+ "nCurados": 36,
  "fontes": [
   {
    "id": "lc214",
@@ -88,7 +88,7 @@
    "hash": "ada1b5ad",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:18:58.409Z",
-   "erro": "fetch failed"
+   "erro": null
   },
   {
    "id": "rfb-credito",
@@ -100,7 +100,7 @@
    "hash": "b0536812",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
-   "erro": "fetch failed"
+   "erro": null
   },
   {
    "id": "rfb-debito",
@@ -112,7 +112,7 @@
    "hash": "7e9d116a",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
-   "erro": "fetch failed"
+   "erro": null
   },
   {
    "id": "rfb-rad",
@@ -124,7 +124,7 @@
    "hash": "1a852fc7",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
-   "erro": "fetch failed"
+   "erro": null
   },
   {
    "id": "rfb-pcont",
@@ -136,7 +136,7 @@
    "hash": "08c8bc40",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
-   "erro": "fetch failed"
+   "erro": null
   }
  ]
 }

@@ -15,14 +15,15 @@
 //      contador diário ficam só na memória da instância e podem se perder.
 //   4. (Opcional) Variável ORIGENS com os endereços autorizados, separados por vírgula.
 //
-// Rotas (todas exigem o cabeçalho X-Chave-Acesso):
+// Rotas (as da Receita exigem o cabeçalho X-Chave-Acesso):
 //   GET  /empresas                         apelidos e ambiente (sem CNPJ e sem credenciais)
 //   POST /solicitar   {apelido, tipo}      tipo: debitos | creditos | pagamentos | recolhimentos
 //   POST /darf/pcont  {apelido, pa, opcao, valor}
 //   POST /darf/rad    {apelido, chaves[], opcao, valores[]}
 //   GET  /situacao?apelido=&tiquete=
 //   GET  /resultado?apelido=&tiquete=      baixa o arquivo (URL assinada) e devolve o JSON
-//   POST /assistente  {pergunta}           Assistente da Reforma (Workers AI, binding AI; responde só pela base curada)
+//   POST /assistente  {pergunta, historico} Iva, a Assistente da Reforma (Workers AI). ÚNICA rota sem chave: aberta ao site,
+//                                          com limite por visitante (IA_LIMITE_IP, padrão 15/dia) e total (IA_LIMITE_DIA, padrão 40/dia)
 //
 // Assistente: ligue o Workers AI ao Worker com o nome AI (Bindings > Add binding > Workers AI).
 // Opcional: IA_LIMITE_DIA (perguntas por dia, padrão 40) e BASE_REFORMA_URL (JSON da base).
@@ -151,61 +152,95 @@ async function lerCorpo(request) {
   try { return JSON.parse(t || '{}'); } catch (e) { return null; }
 }
 
-/* ---------- Assistente da Reforma (Workers AI) ---------- */
-const BASE_REFORMA_URL = 'https://ticontora.github.io/calculadora-regimes/dados/base-reforma.json';
+/* ---------- Assistente da Reforma: Iva (Workers AI) ---------- */
+// Base: dados/base-reforma/ no GitHub Pages, reconstruída toda semana a partir das fontes oficiais.
+const BASE_DIR = 'https://ticontora.github.io/calculadora-regimes/dados/base-reforma/';
+const BASE_REFORMA_URL = 'https://ticontora.github.io/calculadora-regimes/dados/base-reforma.json'; // reserva (só curados)
 // Modelos do plano gratuito, em ordem de preferência (se um falhar, tenta o próximo)
 const MODELOS_IA = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.1-8b-instruct'];
 const sem = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const PARADAS = new Set('a o e de da do das dos em no na nos nas um uma para por com que qual quais como quando onde se ou ao aos sobre mais menos ser sao e eh vai fica tem ter isso esse essa este esta minha meu'.split(' '));
-const termosIA = t => sem(t).split(/[^a-z0-9%,]+/).filter(w => w.length > 1 && !PARADAS.has(w)).map(w => w.replace(/(oes|aes|eis|ais|es|s)$/, ''));
-// Tira CNPJ, CPF e números longos da pergunta: dado de cliente não vai para a IA
-function limparPergunta(p) {
-  return String(p || '').slice(0, 600)
+const termosIA = t => sem(t).split(/[^a-z0-9%,]+/).map(w => w.replace(/^,+|,+$/g, '')).filter(w => w.length > 1 && !PARADAS.has(w)).map(w => w.replace(/(oes|aes|eis|ais|es|s)$/, ''));
+const fnv = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+// Tira CNPJ, CPF e números longos: dado de cliente não vai para a IA
+function limparPergunta(p, max) {
+  return String(p || '').slice(0, max || 600)
     .replace(/\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}/g, '[número removido]')
     .replace(/\d{3}\.?\d{3}\.?\d{3}-?\d{2}/g, '[número removido]')
     .replace(/\d{9,}/g, '[número removido]').trim();
 }
-let baseMemoria = null;
-async function baseReforma(env) {
-  if (baseMemoria && baseMemoria.ate > Date.now()) return baseMemoria.v;
-  const salvo = await kvGet(env, 'base-reforma');
-  if (salvo) { baseMemoria = {v: salvo, ate: Date.now() + 600000}; return salvo; }
-  const r = await fetch(env.BASE_REFORMA_URL || BASE_REFORMA_URL, {headers: {'Accept': 'application/json'}});
-  if (!r.ok) { const e = new Error('Não foi possível carregar a base da reforma.'); e.status = 502; e.codigo = 'BASE_INDISPONIVEL'; throw e; }
-  const j = await r.json();
-  const v = (j.trechos || []).filter(t => t && t.id && t.texto);
-  await kvPut(env, 'base-reforma', v, 6 * 3600);
-  baseMemoria = {v, ate: Date.now() + 600000};
+const cacheArq = new Map();
+async function arquivoBase(env, nome) {
+  const c = cacheArq.get(nome);
+  if (c && c.ate > Date.now()) return c.v;
+  const r = await fetch((env.BASE_REFORMA_DIR || BASE_DIR) + nome, {headers: {'Accept': 'application/json'}, cf: {cacheTtl: 3600, cacheEverything: true}});
+  if (!r.ok) { const e = new Error('Não foi possível carregar a base da reforma (' + nome + ').'); e.status = 502; e.codigo = 'BASE_INDISPONIVEL'; throw e; }
+  const v = await r.json();
+  if (cacheArq.size > 150) cacheArq.clear();
+  cacheArq.set(nome, {v, ate: Date.now() + 600000});
   return v;
 }
-function buscarTrechos(base, pergunta, n) {
+const PERGUNTA_CALCULO = /calcul|passo a passo|exemplo|quanto (pag|fica|da|custa|sai)|como (faco|chego|apuro)|formula|conta\b|simula/;
+async function buscarTrechos(env, pergunta, anterior, n) {
+  const idx = await arquivoBase(env, 'indice.json');
+  const pesos = {};
+  termosIA(pergunta).forEach(w => { pesos[w] = 1; });
+  termosIA(anterior || '').forEach(w => { if (!pesos[w]) pesos[w] = 0.4; });
+  const ws = Object.keys(pesos);
+  if (!ws.length) return {trechos: [], idx};
+  const fatias = [...new Set(ws.map(w => fnv(w) % idx.fatiasTermos))];
+  const tabelas = await Promise.all(fatias.map(f => arquivoBase(env, 't-' + String(f).padStart(2, '0') + '.json')));
+  const termos = Object.assign({}, ...tabelas);
+  const calc = PERGUNTA_CALCULO.test(sem(pergunta));
+  const nota = {};
+  for (const w of ws) for (const [d, p] of (termos[w] || [])) nota[d] = (nota[d] || 0) + p * pesos[w];
+  const lista = Object.keys(nota).map(Number).map(d => [d, nota[d] * (d < idx.nCurados ? (calc ? 2.5 : 1.6) : 1)])
+    .filter(x => x[1] >= 3).sort((a, b) => b[1] - a[1]).slice(0, n || 5);
+  const frags = [...new Set(lista.map(x => Math.floor(x[0] / idx.porFragmento)))];
+  const textos = {};
+  (await Promise.all(frags.map(f => arquivoBase(env, 'p-' + String(f).padStart(3, '0') + '.json')))).forEach((arr, i) => { textos[frags[i]] = arr; });
+  const trechos = lista.map(([d]) => {
+    const x = textos[Math.floor(d / idx.porFragmento)][d % idx.porFragmento];
+    return {id: x[0], titulo: x[1], fonte: x[2], texto: String(x[5]).slice(0, 1500)};
+  });
+  return {trechos, idx};
+}
+// Reserva: base antiga, só com os trechos curados
+async function buscarReserva(env, pergunta) {
+  const r = await fetch(env.BASE_REFORMA_URL || BASE_REFORMA_URL, {cf: {cacheTtl: 3600, cacheEverything: true}});
+  const base = ((await r.json()).trechos || []);
   const q = termosIA(pergunta);
-  if (!q.length) return [];
-  return base.map(t => {
-    const tg = ' ' + termosIA(t.tags + ' ' + t.titulo).join(' ') + ' ', tx = ' ' + termosIA(t.texto).join(' ') + ' ';
-    let s = 0;
-    for (const w of q) { if (tg.includes(' ' + w)) s += 3; if (tx.includes(' ' + w)) s += 1; }
-    return {t, s};
-  }).filter(x => x.s >= 3).sort((a, b) => b.s - a.s).slice(0, n || 5).map(x => x.t);
+  return base.map(t => { const tg = ' ' + termosIA(t.tags + ' ' + t.titulo).join(' ') + ' ', tx = ' ' + termosIA(t.texto).join(' ') + ' '; let s = 0; for (const w of q) { if (tg.includes(' ' + w)) s += 3; if (tx.includes(' ' + w)) s += 1; } return {t, s}; })
+    .filter(x => x.s >= 3).sort((a, b) => b.s - a.s).slice(0, 5).map(x => ({id: x.t.id, titulo: x.t.titulo, fonte: x.t.fonte, texto: x.t.texto}));
 }
 function textoDaIA(r) {
   if (!r) return '';
   if (typeof r === 'string') return r;
   return r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || (r.result && r.result.response) || '';
 }
-async function perguntarIA(env, pergunta, trechos) {
+function identidade(idx) {
+  const quando = idx && idx.geradoEm ? new Date(idx.geradoEm).toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'}) : 'data desconhecida';
+  const fontes = idx && idx.fontes ? idx.fontes.filter(f => f.trechos).map(f => f.sigla).join('; ') : 'LC 214/2025 e documentação da Receita Federal';
+  return 'Você é a Iva, assistente da Reforma Tributária da Calculadora de Regimes Tributários (o nome vem do IVA dual: CBS e IBS). ' +
+    'Você ajuda contadores e empresários com CBS, IBS, Imposto Seletivo, créditos, Simples Nacional, imóveis, transição de 2026 a 2033 e apuração assistida, e mostra o passo a passo dos cálculos. ' +
+    'Sua base vem só de fontes oficiais (' + fontes + ') e de guias de cálculo da calculadora; ela é reconstruída toda semana, e a versão atual é de ' + quando + '. ' +
+    'Você lembra da conversa atual. Você não recebe CNPJ, CPF nem nomes de clientes, e não dá parecer sobre caso concreto. ' +
+    'A calculadora também tem ferramentas prontas (Planejamento tributário, Simples integral × Híbrido, Apuração de CBS/IBS, Preço de venda, Calculadora Imobiliária, Gestor de Apuração Assistida) que você pode indicar.';
+}
+async function perguntarIA(env, pergunta, trechos, historico, idx) {
   const contexto = trechos.map((t, i) => '[' + (i + 1) + '] ' + t.titulo + ' (fonte: ' + t.fonte + ')\n' + t.texto).join('\n\n');
-  const messages = [
-    {role: 'system', content: 'Você é o Assistente da Reforma Tributária de uma contabilidade brasileira. Responda em português do Brasil, de forma direta e curta (até 180 palavras). ' +
-      'Use SOMENTE as informações dos trechos numerados abaixo. Cite o número do trecho entre colchetes, como [1], em cada afirmação. ' +
-      'Se os trechos não responderem à pergunta, diga exatamente: "Não encontrei isso na base da calculadora." e sugira consultar a LC 214/2025 ou a Receita Federal. ' +
-      'Nunca invente artigos de lei, números ou prazos que não estejam nos trechos. Não dê parecer sobre um caso concreto: explique a regra.\n\nTRECHOS:\n' + contexto},
-    {role: 'user', content: pergunta},
-  ];
+  const messages = [{role: 'system', content: identidade(idx) + '\n\nREGRAS:\n' +
+    '- Responda em português do Brasil, direto e claro (até 250 palavras; cálculos podem ser mais longos).\n' +
+    '- Use SOMENTE as informações dos trechos numerados abaixo e da conversa. Cite o número do trecho entre colchetes, como [1], em cada afirmação sobre a lei.\n' +
+    '- Em perguntas de cálculo, mostre o passo a passo numerado com a fórmula; se o usuário der valores, faça a conta etapa por etapa e confira o resultado. Deixe claro quando a alíquota usada é estimativa.\n' +
+    '- Se os trechos não responderem, diga: "Não encontrei isso na minha base." e sugira consultar a LC 214/2025 ou a Receita Federal.\n' +
+    '- Nunca invente artigos, números ou prazos que não estejam nos trechos. Não dê parecer sobre caso concreto: explique a regra.\n\nTRECHOS:\n' + contexto}];
+  for (const h of (historico || []).slice(-6)) messages.push({role: h.papel === 'iva' ? 'assistant' : 'user', content: limparPergunta(h.texto, 700)});
+  messages.push({role: 'user', content: pergunta});
   let ultimoErro = null; const tentativas = [];
   for (const modelo of MODELOS_IA) {
     try {
-      const r = await env.AI.run(modelo, {messages, max_tokens: 1500, temperature: 0.2});
+      const r = await env.AI.run(modelo, {messages, max_tokens: 1800, temperature: 0.2});
       const txt = String(textoDaIA(r)).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
       if (txt) return {resposta: txt, modelo}; tentativas.push(modelo + ': vazio ' + JSON.stringify(r).slice(0, 300));
     } catch (e) { ultimoErro = e; tentativas.push(modelo + ': ' + String(e && e.message || e).slice(0, 200)); }
@@ -213,21 +248,26 @@ async function perguntarIA(env, pergunta, trechos) {
   const e = new Error('O modelo de IA não respondeu' + (ultimoErro && /403|5035|limit|neuron/i.test(String(ultimoErro.message)) ? ' (cota gratuita do dia esgotada ou modelo indisponível no plano gratuito).' : '.'));
   e.status = 503; e.codigo = 'IA_INDISPONIVEL'; console.log(JSON.stringify(tentativas)); e.message += ' Detalhe: ' + tentativas.join(' | '); throw e;
 }
+const SAUDACAO = /^(oi+|ola|opa|bom dia|boa tarde|boa noite|e ai|tudo bem|obrigad[oa]|valeu|ok|blz|beleza)\b[\s!.?,]*$/;
 async function assistente(env, b, h) {
   if (!env.AI) return erro(503, 'IA_NAO_LIGADA', 'O Workers AI não está ligado ao servidor (binding AI).', h);
   const pergunta = limparPergunta(b && b.pergunta);
-  if (pergunta.length < 5) return erro(400, 'PERGUNTA_CURTA', 'Escreva a pergunta com um pouco mais de detalhe.', h);
-  const base = await baseReforma(env);
-  const trechos = buscarTrechos(base, pergunta, 5);
+  if (pergunta.length < 2) return erro(400, 'PERGUNTA_CURTA', 'Escreva a sua pergunta.', h);
+  if (SAUDACAO.test(sem(pergunta))) return json({resposta: /obrigad|valeu/.test(sem(pergunta)) ? 'Por nada! Se surgir outra dúvida sobre a reforma, é só perguntar.' : 'Olá! Eu sou a Iva, a assistente da Reforma Tributária. Pergunte sobre CBS, IBS, créditos, Simples, imóveis ou peça o passo a passo de um cálculo.', fontes: [], semBase: true}, 200, h);
+  const historico = Array.isArray(b.historico) ? b.historico.filter(x => x && typeof x.texto === 'string').slice(-6) : [];
+  const anterior = (historico.filter(x => x.papel !== 'iva').slice(-1)[0] || {}).texto || '';
+  let trechos = [], idx = null;
+  try { const r = await buscarTrechos(env, pergunta, anterior, 5); trechos = r.trechos; idx = r.idx; }
+  catch (e) { trechos = await buscarReserva(env, pergunta); }
   const fontes = trechos.map(t => ({id: t.id, titulo: t.titulo, fonte: t.fonte}));
-  if (!trechos.length) return json({resposta: 'Não encontrei isso na base da calculadora. Tente usar termos como CBS, IBS, crédito, Simples, imóveis, transição ou split payment, ou consulte a LC 214/2025 e a Receita Federal.', fontes: [], semBase: true}, 200, h);
+  if (!trechos.length) return json({resposta: 'Não encontrei isso na minha base. Tente usar termos como CBS, IBS, crédito, Simples, imóveis, transição ou split payment, ou consulte a LC 214/2025 e a Receita Federal.', fontes: [], semBase: true}, 200, h);
   const limite = Number(env.IA_LIMITE_DIA) > 0 ? Number(env.IA_LIMITE_DIA) : 40;
   const k = 'ia:' + diaBrasilia(Date.now());
   const n = (await kvGet(env, k)) || 0;
   if (n >= limite) return erro(429, 'COTA_IA', 'O limite de ' + limite + ' perguntas de hoje foi atingido. Volta à meia-noite.', h);
   await kvPut(env, k, n + 1, 26 * 3600);
-  const r = await perguntarIA(env, pergunta, trechos);
-  return json({resposta: r.resposta, fontes, modelo: r.modelo, usadasHoje: n + 1, limiteDia: limite, perguntaEnviada: pergunta}, 200, h);
+  const r = await perguntarIA(env, pergunta, trechos, historico, idx);
+  return json({resposta: r.resposta, fontes, modelo: r.modelo, usadasHoje: n + 1, limiteDia: limite, baseAtualizadaEm: idx && idx.geradoEm}, 200, h);
 }
 
 /* ---------- roteamento ---------- */
@@ -236,6 +276,23 @@ export default {
     env = env || {};
     const h = cabecalhos(request.headers.get('Origin') || '', env);
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: h});
+    // Iva (Assistente da Reforma): aberta ao público do site, sem chave; protegida por origem e limite por visitante
+    if (request.method === 'POST' && new URL(request.url).pathname.replace(/\/+$/, '') === '/assistente') {
+      const origem = request.headers.get('Origin') || '';
+      if (origem && !origens(env).includes(origem)) return erro(403, 'ORIGEM_NAO_PERMITIDA', 'Use o assistente pelo site da calculadora.', h);
+      try {
+        const b = await lerCorpo(request);
+        if (!b) return erro(400, 'CORPO_INVALIDO', 'Corpo da requisição inválido.', h);
+        const ip = request.headers.get('CF-Connecting-IP') || 'sem-ip';
+        const kIp = 'ia-ip:' + fnv(ip).toString(36) + ':' + diaBrasilia(Date.now());
+        const limiteIp = Number(env.IA_LIMITE_IP) > 0 ? Number(env.IA_LIMITE_IP) : 15;
+        const nIp = (await kvGet(env, kIp)) || 0;
+        if (nIp >= limiteIp) return erro(429, 'COTA_VISITANTE', 'Você já fez ' + limiteIp + ' perguntas hoje. Volte amanhã: o limite reinicia à meia-noite.', h);
+        const resp = await assistente(env, b, h);
+        if (resp.status === 200) await kvPut(env, kIp, nIp + 1, 26 * 3600);
+        return resp;
+      } catch (e) { return erro(e.status || 502, e.codigo || 'FALHA', e.message || 'Falha no assistente.', h); }
+    }
     if (!env.CHAVE_ACESSO || String(env.CHAVE_ACESSO).length < 24) return erro(503, 'NAO_CONFIGURADO', 'O segredo CHAVE_ACESSO não foi configurado no servidor (mínimo de 24 caracteres).', h);
     if (!iguais(request.headers.get('X-Chave-Acesso') || '', env.CHAVE_ACESSO)) return erro(401, 'CHAVE_INVALIDA', 'Chave de acesso do servidor incorreta.', h);
 
@@ -286,12 +343,6 @@ export default {
         return json({erro: {codigo: (r.corpo && r.corpo.codigoErro) || 'HTTP_' + r.status, mensagem: (r.corpo && r.corpo.mensagemErro) || 'A Receita respondeu HTTP ' + r.status + '.', dadosInvalidos: r.corpo && r.corpo.dadosInvalidos}, usadasHoje: cota.usadas}, r.status >= 500 ? 502 : r.status, h);
       }
 
-      if (request.method === 'POST' && rota === '/assistente') {
-        const b = await lerCorpo(request);
-        if (!b) return erro(400, 'CORPO_INVALIDO', 'Corpo da requisição inválido.', h);
-        return await assistente(env, b, h);
-      }
-
       if (request.method === 'GET' && (rota === '/situacao' || rota === '/resultado')) {
         const cred = achar(url.searchParams.get('apelido'));
         const tq = url.searchParams.get('tiquete') || '';
@@ -322,4 +373,4 @@ export default {
 };
 
 // Para os testes automatizados
-export const _interno = {diaBrasilia, iguais, base8, memoria, BASE, URL_TOKEN, limparPergunta, buscarTrechos, termosIA};
+export const _interno = {diaBrasilia, iguais, base8, memoria, BASE, URL_TOKEN, limparPergunta, buscarTrechos, termosIA, fnv, cacheArq};

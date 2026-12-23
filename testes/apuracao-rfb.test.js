@@ -184,9 +184,14 @@ function envIA(respostaIA, falhar) {
     AI: {run: async (modelo, entrada) => { chamadas.push({modelo, entrada}); if (falhar && falhar(modelo)) throw new Error('5035 modelo indisponível'); return {response: respostaIA}; }},
   })};
 }
+const pathBase = require('path').join(__dirname, '..', 'dados');
 async function comBase(fn) {
   const original = global.fetch;
-  global.fetch = async u => String(u).includes('base-reforma.json') ? new Response(JSON.stringify(BASE_JSON), {status: 200}) : new Response('{}', {status: 404});
+  global.fetch = async u => {
+    const m = String(u).match(/dados\/(base-reforma\/[\w.-]+|base-reforma\.json)$/);
+    if (m && require('fs').existsSync(pathBase + '/' + m[1])) return new Response(require('fs').readFileSync(pathBase + '/' + m[1], 'utf8'), {status: 200});
+    return new Response('{}', {status: 404});
+  };
   try { return await fn(); } finally { global.fetch = original; }
 }
 
@@ -210,7 +215,8 @@ test('assistente: responde só com os trechos achados, tira CNPJ e cita fontes',
     assert.ok(j.fontes.some(f => f.id === 'imoveis-reducao'));
     const enviado = JSON.stringify(chamadas[0].entrada);
     assert.ok(!/15\.435|15435766/.test(enviado), 'CNPJ foi para a IA');
-    assert.match(enviado, /art\. 261/);
+    assert.match(enviado, /art\. 261|arts\. 251, 260 e 261/);
+    assert.match(enviado, /Você é a Iva/);
     assert.strictEqual(chamadas[0].modelo, '@cf/google/gemma-4-26b-a4b-it');
   });
 });
@@ -219,12 +225,52 @@ test('assistente: sem trecho relevante não chama a IA; modelo indisponível cai
   const W = await worker();
   const a = envIA('x');
   await comBase(async () => {
-    const r = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'qual o melhor time de futebol do mundo?'})}), a.env)).json();
+    const r = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'zorbitron xablau quizumba'})}), a.env)).json();
+    const oi = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'Oi!'})}), a.env)).json();
+    assert.match(oi.resposta, /Iva/);
     assert.ok(r.semBase); assert.strictEqual(a.chamadas.length, 0);
     const b = envIA('Resposta [1].', m => m.includes('gemma'));
     const r2 = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'O que muda em 2027 com a CBS?'})}), b.env)).json();
     assert.strictEqual(r2.modelo, '@cf/zai-org/glm-4.7-flash');
     const semIA = await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'O que muda em 2027?'})}), ENV);
     assert.strictEqual(semIA.status, 503);
+  });
+});
+
+test('Iva: pergunta de cálculo puxa o guia passo a passo e a memória entra na conversa', async () => {
+  const W = await worker();
+  const {chamadas, env} = envIA('Passo 1 [1].');
+  await comBase(async () => {
+    const r = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'Como calcular a CBS e o IBS de uma venda de R$ 1.000? Quero o passo a passo.',
+      historico: [{papel: 'usuario', texto: 'Sou do regime regular, CNPJ 15.435.766/0001-76'}, {papel: 'iva', texto: 'Certo, posso ajudar.'}]})}), env)).json();
+    assert.ok(r.fontes.slice(0, 2).some(f => f.id === 'guia-calculo-basico'), JSON.stringify(r.fontes));
+    const msgs = chamadas[0].entrada.messages;
+    assert.strictEqual(msgs[1].role, 'user'); assert.strictEqual(msgs[2].role, 'assistant');
+    assert.ok(!/15\.435/.test(JSON.stringify(msgs)), 'CNPJ do histórico foi para a IA');
+    const r2 = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'Quem é você e de onde vêm suas fontes?'})}), env)).json();
+    assert.ok(r2.fontes.some(f => f.id === 'sobre-iva'), JSON.stringify(r2.fontes));
+  });
+});
+
+test('gerador: redação antiga é descartada e artigo citado vira trecho próprio', async () => {
+  const L = await import('../scripts/base-reforma-lib.mjs');
+  const t = L.dividirLei(['Art. 1º A Constituição passa a vigorar:', '"Art. 156-A. Lei complementar instituirá o IBS.', 'Art. 2º Esta lei entra em vigor.', 'Parágrafo único. Antigo.', 'Parágrafo único. Novo. (Redação dada pela Lei Complementar nº 227, de 2026)'].join('\n'), {id: 'ec', sigla: 'EC', url: 'u'});
+  assert.deepStrictEqual(t.map(x => x.id), ['ec-art-1', 'ec-art-cit-156-a', 'ec-art-2']);
+  assert.ok(!/Antigo/.test(t[2].texto) && /Novo/.test(t[2].texto));
+});
+
+test('Iva funciona sem chave de acesso, recusa outra origem e limita por visitante', async () => {
+  const W = await worker();
+  const {env} = envIA('Resposta [1].');
+  const env2 = Object.assign({}, env, {IA_LIMITE_IP: '2'});
+  await comBase(async () => {
+    const pedir = (origem, ip) => W.fetch(new Request('https://w.exemplo/assistente', {method: 'POST', headers: {'Origin': origem, 'Content-Type': 'application/json', 'CF-Connecting-IP': ip}, body: JSON.stringify({pergunta: 'O que muda em 2027 com a CBS?'})}), env2);
+    assert.strictEqual((await pedir('https://ticontora.github.io', '10.0.0.9')).status, 200);
+    assert.strictEqual((await pedir('https://site-estranho.com', '10.0.0.9')).status, 403);
+    assert.strictEqual((await pedir('https://ticontora.github.io', '10.0.0.9')).status, 200);
+    assert.strictEqual((await pedir('https://ticontora.github.io', '10.0.0.9')).status, 429);
+    assert.strictEqual((await pedir('https://ticontora.github.io', '10.0.0.8')).status, 200);
+    // as rotas da Receita continuam exigindo a chave
+    assert.strictEqual((await W.fetch(new Request('https://w.exemplo/empresas'), env2)).status, 401);
   });
 });

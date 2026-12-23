@@ -494,3 +494,52 @@ td.futuro{color:var(--gold-ink);font-style:italic;text-align:right !important;wh
 .as-form{display:flex;gap:10px;align-items:flex-end}
 .as-form textarea{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1.5px solid var(--line2);border-radius:12px;resize:vertical}
 @media (max-width:640px){.as-msg{max-width:100%}.as-form{flex-direction:column;align-items:stretch}}
+
+/* Iva: personagem da Assistente da Reforma */
+#iva{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-size:14.5px}
+.iva-av{display:block;width:100%;height:100%}
+.iva-botao{width:64px;height:64px;padding:0;border:3px solid #fff;border-radius:50%;background:#14213d;cursor:pointer;box-shadow:0 6px 20px rgba(20,33,61,.35);transition:transform .15s}
+.iva-botao:hover{transform:translateY(-2px) scale(1.04)}
+.iva-botao:focus-visible{outline:3px solid var(--foco);outline-offset:3px}
+.iva-aberta .iva-botao{display:none}
+.iva-balao{position:relative;max-width:260px;display:flex;align-items:flex-start;gap:4px;background:#fff;color:var(--ink);border:1.5px solid var(--line2);border-radius:16px 16px 4px 16px;padding:10px 8px 10px 14px;box-shadow:0 6px 20px rgba(20,33,61,.18);animation:iva-entra .25s ease-out}
+.iva-balao[hidden]{display:none}
+.iva-balao-txt{all:unset;cursor:pointer;line-height:1.4}
+.iva-balao-txt:focus-visible{outline:2px solid var(--foco)}
+.iva-balao-x{background:none;border:0;font-size:18px;line-height:1;color:var(--mut);cursor:pointer;padding:0 4px;min-width:24px;min-height:24px}
+.iva-painel{width:min(400px,calc(100vw - 24px));height:min(600px,calc(100vh - 36px));display:flex;flex-direction:column;background:var(--bg,#f6f4ef);border:1.5px solid var(--line2);border-radius:18px;box-shadow:0 12px 40px rgba(20,33,61,.3);overflow:hidden;animation:iva-entra .2s ease-out}
+.iva-painel[hidden]{display:none}
+.iva-cab{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;background:#14213d;color:#fff}
+.iva-cab .iva-av{width:40px;height:40px;flex:none}
+.iva-cab div{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.iva-cab span{font-size:12px;color:#cfd6e4}
+.iva-acao{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:8px;padding:6px 9px;font-size:12px;cursor:pointer}
+.iva-fechar{background:none;border:0;color:#fff;font-size:26px;line-height:1;cursor:pointer;min-width:36px;min-height:36px}
+.iva-acao:focus-visible,.iva-fechar:focus-visible{outline:2px solid #f3d77a}
+.iva-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.iva-msg{max-width:90%;padding:9px 12px;border-radius:14px;line-height:1.5}
+.iva-msg p{margin:0 0 6px}.iva-msg p:last-child{margin:0}
+.iva-eu{align-self:flex-end;background:#14213d;color:#fff;border-bottom-right-radius:4px}
+.iva-ela{align-self:flex-start;background:#fff;border:1.5px solid var(--line2);border-bottom-left-radius:4px}
+.iva-erro{border-color:var(--bad);color:var(--bad)}
+.iva-pensando{color:var(--mut)}
+.iva-pontos{display:inline-flex;gap:3px;margin-right:4px;vertical-align:middle}
+.iva-pontos i{width:6px;height:6px;border-radius:50%;background:var(--gold);animation:iva-pulo 1s infinite}
+.iva-pontos i:nth-child(2){animation-delay:.15s}.iva-pontos i:nth-child(3){animation-delay:.3s}
+.iva-ref{color:var(--gold-ink);font-weight:700;cursor:help}
+.iva-fontes{margin-top:6px;font-size:12px;color:var(--mut)}
+.iva-fontes ol{margin:4px 0 0;padding-left:18px}
+.iva-sugestoes{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.iva-sugestoes button{background:#fff;border:1.5px solid var(--gold);color:var(--ink);border-radius:14px;padding:7px 11px;text-align:left;cursor:pointer;font:inherit;font-size:13.5px}
+.iva-sugestoes button:hover{background:var(--gold-soft)}
+.iva-form{display:flex;gap:8px;padding:10px 10px 4px;border-top:1px solid var(--line);background:#fff}
+.iva-form textarea{flex:1;min-width:0;resize:none;font:inherit;padding:9px 11px;border:1.5px solid var(--line2);border-radius:12px}
+.iva-form textarea:focus-visible{outline:2px solid var(--foco)}
+.iva-enviar{flex:none;width:44px;border:0;border-radius:12px;background:#14213d;color:#fff;font-size:18px;cursor:pointer}
+.iva-enviar:disabled{opacity:.5;cursor:wait}
+.iva-nota{margin:0;padding:4px 12px 10px;font-size:11.5px;color:var(--mut);background:#fff}
+@keyframes iva-entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes iva-pulo{0%,100%{opacity:.3}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.iva-balao,.iva-painel{animation:none}.iva-pontos i{animation:none}.iva-botao{transition:none}}
+@media (max-width:640px){#iva{right:12px;bottom:12px}.iva-aberta{left:0;right:0;top:0;bottom:0}.iva-aberta .iva-painel{width:100vw;height:100dvh;border-radius:0;border:0}}
+body.mn-gaveta-aberta #iva{display:none}

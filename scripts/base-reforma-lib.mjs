@@ -65,6 +65,23 @@ const RE_ART = /^Art\.\s*(\d{1,4}(?:\.\d{3})*)\s*[ºo°]?\s*(-\s*[A-Z]{1,2})?\b/
 const RE_ART_CITADO = /^["“”']\s*Art\.\s*(\d{1,4}(?:\.\d{3})*)\s*[ºo°]?\s*(-\s*[A-Z]{1,2})?\b/;
 const RE_ESTRUTURA = /^(LIVRO|T[ÍI]TULO|CAP[ÍI]TULO|SE[ÇC][ÃA]O|Se[çc][ãa]o|SUBSE[ÇC][ÃA]O|Subse[çc][ãa]o)\s+[IVXLCDM]+\b/;
 
+// Quando o Planalto mostra a redação antiga e logo depois a nova "(Redação dada pela ...)", fica só a nova
+const RE_ROTULO = /^(§\s*\d+º?|Parágrafo único|[IVXLCDM]+\s*[-–]|[a-z]\))/;
+export function semRedacaoAntiga(linhas) {
+  const fora = new Set();
+  linhas.forEach((l, i) => {
+    if (!/\((Reda[çc][ãa]o dada|Vide reda)/i.test(l)) return;
+    const r = (l.match(RE_ROTULO) || [])[1];
+    if (!r) return;
+    for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
+      if (fora.has(j)) continue;
+      const rj = (linhas[j].match(RE_ROTULO) || [])[1];
+      if (rj && rj.replace(/\s/g, '') === r.replace(/\s/g, '') && !/\(Reda[çc][ãa]o dada/i.test(linhas[j])) { fora.add(j); break; }
+    }
+  });
+  return linhas.filter((l, i) => !fora.has(i));
+}
+
 const rotulo = a => a.startsWith('anexo-') ? 'Anexo ' + a.slice(6) : a.startsWith('cit-') ? 'texto dado ao art. ' + a.slice(4) + ' da norma alterada' : 'art. ' + a;
 // Texto de lei → um trecho por artigo (artigos longos em partes), com o capítulo como contexto
 export function dividirLei(texto, fonte) {
@@ -73,7 +90,7 @@ export function dividirLei(texto, fonte) {
   let estrutura = {}, art = null, artPai = null, buf = [], capAtual = '';
   const fechar = () => {
     if (!art || !buf.length) return;
-    const corpo = buf.join('\n');
+    const corpo = semRedacaoAntiga(buf).join('\n');
     const partes = fatiar(corpo);
     partes.forEach((p, i) => trechos.push({
       id: fonte.id + (art.startsWith('anexo') ? '-' : '-art-') + art.toLowerCase() + (partes.length > 1 ? '-p' + (i + 1) : ''),
@@ -159,9 +176,11 @@ export function montarIndice(docs) {
   });
   const limite = Math.max(30, docs.length * 0.08);
   for (const w in postings) {
-    if (postings[w].length > limite || w.length < 2 || /^\d{5,}$/.test(w)) { delete postings[w]; continue; }
-    // termo raro só no corpo (peso 1) em muitos documentos pesa pouco: guarda só os mais fortes
-    if (postings[w].length > 60) postings[w] = postings[w].filter(p => p[1] > 1);
+    if (w.length < 2 || /^\d{5,}$/.test(w)) { delete postings[w]; continue; }
+    // termo muito comum (cbs, ibs, 2027...): vale só onde está no título, nas etiquetas ou repetido
+    if (postings[w].length > limite) postings[w] = postings[w].filter(p => p[1] >= 3).sort((a, b) => b[1] - a[1]).slice(0, 150);
+    else if (postings[w].length > 60) postings[w] = postings[w].filter(p => p[1] > 1);
+    if (!postings[w].length) delete postings[w];
   }
   return postings;
 }

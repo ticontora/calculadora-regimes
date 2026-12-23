@@ -84,6 +84,7 @@
   function ir(id, semHash) {
     const i = porId(id);
     if (!i) return;
+    if (i.id === 'assistente' && window.AssistenteUI) { fecharGaveta(); window.AssistenteUI.abrir(); return; }
     atual = i;
     catHome = i.secao.id;
     fecharGaveta();
@@ -248,12 +249,8 @@
     // as seções da lateral começam fechadas, menos a do item aberto
     lateral.querySelectorAll('.mn-secao').forEach(s => s.classList.add('mn-fechada'));
 
-    // endereço direto
-    const m = location.hash.match(/^#c=([\w-]+)$/);
-    if (m && porId(m[1])) {
-      $('intro').hidden = true; $('app').hidden = false;
-      ir(m[1], true);
-    }
+    // o site sempre abre na apresentação: endereço #c= antigo é limpo ao carregar
+    if (/^#c=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
     window.addEventListener('hashchange', () => { const h = location.hash.match(/^#c=([\w-]+)$/); if (h && porId(h[1]) && (!atual || atual.id !== h[1])) ir(h[1], true); });
   }
 

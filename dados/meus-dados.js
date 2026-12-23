@@ -10,6 +10,7 @@
     'calc-regimes:modo:v1': 'Última calculadora aberta',
     'calc-regimes:apuracao:dados:v1': 'Arquivos importados no Gestor de Apuração',
     'calc-regimes:apuracao:config:v1': 'Regras e prazos do Gestor de Apuração',
+    'calc-regimes:assistente:v1': 'Conversa com a Iva (Assistente da Reforma)',
     'calc-regimes:apuracao:rfb:v1': 'Endereço do servidor e pedidos feitos à Receita no Gestor de Apuração',
     'calc-regimes:ferramentas:v1': 'Valores das calculadoras de folha, empresa e finanças',
     'co-calc-obra': 'Valores da aba Construção e Incorporação'

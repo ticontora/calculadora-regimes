@@ -240,7 +240,7 @@ async function perguntarIA(env, pergunta, trechos, historico, idx) {
   let ultimoErro = null; const tentativas = [];
   for (const modelo of MODELOS_IA) {
     try {
-      const r = await env.AI.run(modelo, {messages, max_tokens: 1000, temperature: 0.2});
+      const r = await env.AI.run(modelo, {messages, max_tokens: 2000, temperature: 0.2});
       const txt = String(textoDaIA(r)).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
       if (txt) return {resposta: txt, modelo}; tentativas.push(modelo + ': vazio ' + JSON.stringify(r).slice(0, 300));
     } catch (e) { ultimoErro = e; tentativas.push(modelo + ': ' + String(e && e.message || e).slice(0, 200)); }

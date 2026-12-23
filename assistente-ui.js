@@ -43,7 +43,7 @@
       '<button type="button" class="iva-balao-x" data-iva="fechar-balao" aria-label="Fechar balão">×</button></div>' +
       '<button type="button" class="iva-botao" id="iva-botao" data-iva="abrir" aria-label="Conversar com a Neia, assistente da Reforma Tributária" aria-expanded="false" aria-controls="iva-painel">' + AVATAR + '</button>' +
       '<section class="iva-painel" id="iva-painel" role="dialog" aria-label="Conversa com a Neia" hidden>' +
-        '<header class="iva-cab">' + AVATAR + '<div><b>Neia</b><span>Assistente da Reforma Tributária</span></div>' +
+        '<header class="iva-cab">' + AVATAR + '<div><b>Neia</b><span>Normas Explicadas com Inteligência Artificial</span></div>' +
           '<button type="button" class="iva-acao" data-iva="nova" title="Apagar a conversa e começar de novo">Nova conversa</button>' +
           '<button type="button" class="iva-fechar" data-iva="fechar" aria-label="Fechar conversa">×</button></header>' +
         '<div class="iva-msgs" id="iva-msgs" aria-live="polite"></div>' +
@@ -96,7 +96,7 @@
 
   function desenhar() {
     const box = document.getElementById('iva-msgs'); if (!box) return;
-    const boasVindas = '<div class="iva-msg iva-ela"><p>Oi! Eu sou a <b>Neia</b>, a assistente da Reforma Tributária desta calculadora. Tiro dúvidas sobre CBS, IBS, Imposto Seletivo, créditos, Simples, imóveis e a transição até 2033, e mostro o passo a passo dos cálculos, sempre com a fonte oficial. Lembro da nossa conversa neste navegador.</p></div>';
+    const boasVindas = '<div class="iva-msg iva-ela"><p>Oi! Eu sou a <b>Neia</b>: <b>N</b>ormas <b>E</b>xplicadas com <b>I</b>nteligência <b>A</b>rtificial. Sou a assistente da Reforma Tributária desta calculadora. Tiro dúvidas sobre CBS, IBS, Imposto Seletivo, créditos, Simples, imóveis e a transição até 2033, e mostro o passo a passo dos cálculos, sempre com a fonte oficial. Lembro da nossa conversa neste navegador.</p></div>';
     box.innerHTML = boasVindas + (msgs.length ? msgs.map(m => m.papel === 'usuario'
       ? '<div class="iva-msg iva-eu"><p>' + esc(m.texto) + '</p></div>'
       : '<div class="iva-msg iva-ela' + (m.erro ? ' iva-erro' : '') + '">' + (m.erro ? '<p>' + esc(m.texto) + '</p>' : formatar(m.texto, m.fontes || [])) +

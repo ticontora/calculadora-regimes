@@ -24,10 +24,11 @@ test('cada item aponta para uma calculadora, modo ou aba que existe', () => {
 });
 test('as 34 calculadoras do calculadoracontabil.com.br (lista de 30/11/2026) têm entrada no menu', () => {
   const ref = ['planejamento', 'simples-hibrido', 'lc224', 'fator-r', 'ganho-pj', 'apuracao-simples', 'apuracao-simples-rt', 'mei', 'clt-mei', 'clt-pj',
-    'apuracao-reforma', 'custo-nfe', 'cnpj-pf', 'assistente', 'preco-simples', 'preco-simples-rt', 'preco-hibrido-rt', 'preco-presumido', 'preco-presumido-rt',
+    'apuracao-reforma', 'custo-nfe', 'cnpj-pf', 'preco-simples', 'preco-simples-rt', 'preco-hibrido-rt', 'preco-presumido', 'preco-presumido-rt',
     'preco-real', 'preco-real-rt', 'liquido', 'bruto', 'custo', 'decimo', 'ferias', 'rescisao', 'rescisao-pedido', 'jornada', 'escala',
     'renda-fixa', 'sac-price', 'juros', 'liberdade'];
-  assert.strictEqual(ref.length, 34);
+  assert.strictEqual(ref.length, 33); // a 34ª (assistente da reforma) é a personagem Margô, fora do menu desde 23/12/2026
+  assert.ok(require('fs').readFileSync(require('path').join(__dirname, '..', 'assistente-ui.js'), 'utf8').includes('Margô'));
   const ids = new Set(itens.map(i => i.id));
   ref.forEach(r => assert.ok(ids.has(r), r));
 });

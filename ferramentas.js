@@ -548,10 +548,6 @@
           ['IRPJ (15% + adicional acima de R$ 60 mil)', brl(antes.irpj / 4), brl(depois.irpj / 4)], ['CSLL 9%', brl(antes.csll / 4), brl(depois.csll / 4)]]}}]};
     }});
 
-  F.push({id: 'assistente', g: 'empresa', titulo: 'Assistente da Reforma Tributária', resumo: 'Perguntas sobre CBS, IBS, créditos, split payment e transição, respondidas pela base da calculadora, com a fonte citada.',
-    campos: [],
-    calcular: () => window.AssistenteUI ? {montar: el => window.AssistenteUI.montar(el)} : {vazio: 'Módulo do assistente não carregado.'}});
-
   /* =========================================================== */
   /* Interface                                                    */
   /* =========================================================== */

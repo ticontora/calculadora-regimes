@@ -22,7 +22,7 @@
 //   POST /darf/rad    {apelido, chaves[], opcao, valores[]}
 //   GET  /situacao?apelido=&tiquete=
 //   GET  /resultado?apelido=&tiquete=      baixa o arquivo (URL assinada) e devolve o JSON
-//   POST /assistente  {pergunta, historico} Neia, a Assistente da Reforma (Workers AI). ÚNICA rota sem chave: aberta ao site,
+//   POST /assistente  {pergunta, historico} Margô, a Assistente da Reforma (Workers AI). ÚNICA rota sem chave: aberta ao site,
 //                                          com limite por visitante (IA_LIMITE_IP, padrão 15/dia) e total (IA_LIMITE_DIA, padrão 40/dia)
 //
 // Assistente: ligue o Workers AI ao Worker com o nome AI (Bindings > Add binding > Workers AI).
@@ -152,7 +152,7 @@ async function lerCorpo(request) {
   try { return JSON.parse(t || '{}'); } catch (e) { return null; }
 }
 
-/* ---------- Assistente da Reforma: Neia (Workers AI) ---------- */
+/* ---------- Assistente da Reforma: Margô (Workers AI) ---------- */
 // Base: dados/base-reforma/ no GitHub Pages, reconstruída toda semana a partir das fontes oficiais.
 const BASE_DIR = 'https://ticontora.github.io/calculadora-regimes/dados/base-reforma/';
 const BASE_REFORMA_URL = 'https://ticontora.github.io/calculadora-regimes/dados/base-reforma.json'; // reserva (só curados)
@@ -221,7 +221,7 @@ function textoDaIA(r) {
 function identidade(idx) {
   const quando = idx && idx.geradoEm ? new Date(idx.geradoEm).toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'}) : 'data desconhecida';
   const fontes = idx && idx.fontes ? idx.fontes.filter(f => f.trechos).map(f => f.sigla).join('; ') : 'LC 214/2025 e documentação da Receita Federal';
-  return 'Você é a Neia, assistente da Reforma Tributária da Calculadora de Regimes Tributários; seu nome é a sigla de Normas Explicadas com Inteligência Artificial. ' +
+  return 'Você é a Margô, assistente da Reforma Tributária da Calculadora de Regimes Tributários; seu nome é a sigla de Mentora de Apuração da Reforma com Guias Oficiais. ' +
     'Você ajuda contadores e empresários com CBS, IBS, Imposto Seletivo, créditos, Simples Nacional, imóveis, transição de 2026 a 2033 e apuração assistida, e mostra o passo a passo dos cálculos. ' +
     'Sua base vem só de fontes oficiais (' + fontes + ') e de guias de cálculo da calculadora; ela é reconstruída toda semana, e a versão atual é de ' + quando + '. ' +
     'Você lembra da conversa atual. Você não recebe CNPJ, CPF nem nomes de clientes, e não dá parecer sobre caso concreto. ' +
@@ -253,7 +253,7 @@ async function assistente(env, b, h) {
   if (!env.AI) return erro(503, 'IA_NAO_LIGADA', 'O Workers AI não está ligado ao servidor (binding AI).', h);
   const pergunta = limparPergunta(b && b.pergunta);
   if (pergunta.length < 2) return erro(400, 'PERGUNTA_CURTA', 'Escreva a sua pergunta.', h);
-  if (SAUDACAO.test(sem(pergunta))) return json({resposta: /obrigad|valeu/.test(sem(pergunta)) ? 'Por nada! Se surgir outra dúvida sobre a reforma, é só perguntar.' : 'Olá! Eu sou a Neia, a assistente da Reforma Tributária. Pergunte sobre CBS, IBS, créditos, Simples, imóveis ou peça o passo a passo de um cálculo.', fontes: [], semBase: true}, 200, h);
+  if (SAUDACAO.test(sem(pergunta))) return json({resposta: /obrigad|valeu/.test(sem(pergunta)) ? 'Por nada! Se surgir outra dúvida sobre a reforma, é só perguntar.' : 'Olá! Eu sou a Margô, a assistente da Reforma Tributária. Pergunte sobre CBS, IBS, créditos, Simples, imóveis ou peça o passo a passo de um cálculo.', fontes: [], semBase: true}, 200, h);
   const historico = Array.isArray(b.historico) ? b.historico.filter(x => x && typeof x.texto === 'string').slice(-6) : [];
   const anterior = (historico.filter(x => x.papel !== 'iva').slice(-1)[0] || {}).texto || '';
   let trechos = [], idx = null;
@@ -276,7 +276,7 @@ export default {
     env = env || {};
     const h = cabecalhos(request.headers.get('Origin') || '', env);
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: h});
-    // Neia (Assistente da Reforma): aberta ao público do site, sem chave; protegida por origem e limite por visitante
+    // Margô (Assistente da Reforma): aberta ao público do site, sem chave; protegida por origem e limite por visitante
     if (request.method === 'POST' && new URL(request.url).pathname.replace(/\/+$/, '') === '/assistente') {
       const origem = request.headers.get('Origin') || '';
       if (origem && !origens(env).includes(origem)) return erro(403, 'ORIGEM_NAO_PERMITIDA', 'Use o assistente pelo site da calculadora.', h);

@@ -216,7 +216,7 @@ test('assistente: responde só com os trechos achados, tira CNPJ e cita fontes',
     const enviado = JSON.stringify(chamadas[0].entrada);
     assert.ok(!/15\.435|15435766/.test(enviado), 'CNPJ foi para a IA');
     assert.match(enviado, /art\. 261|arts\. 251, 260 e 261/);
-    assert.match(enviado, /Você é a Neia/);
+    assert.match(enviado, /Você é a Margô/);
     assert.strictEqual(chamadas[0].modelo, '@cf/google/gemma-4-26b-a4b-it');
   });
 });
@@ -227,7 +227,7 @@ test('assistente: sem trecho relevante não chama a IA; modelo indisponível cai
   await comBase(async () => {
     const r = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'zorbitron xablau quizumba'})}), a.env)).json();
     const oi = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'Oi!'})}), a.env)).json();
-    assert.match(oi.resposta, /Neia/);
+    assert.match(oi.resposta, /Margô/);
     assert.ok(r.semBase); assert.strictEqual(a.chamadas.length, 0);
     const b = envIA('Resposta [1].', m => m.includes('gemma'));
     const r2 = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'O que muda em 2027 com a CBS?'})}), b.env)).json();
@@ -237,7 +237,7 @@ test('assistente: sem trecho relevante não chama a IA; modelo indisponível cai
   });
 });
 
-test('Neia: pergunta de cálculo puxa o guia passo a passo e a memória entra na conversa', async () => {
+test('Margô: pergunta de cálculo puxa o guia passo a passo e a memória entra na conversa', async () => {
   const W = await worker();
   const {chamadas, env} = envIA('Passo 1 [1].');
   await comBase(async () => {
@@ -259,7 +259,7 @@ test('gerador: redação antiga é descartada e artigo citado vira trecho própr
   assert.ok(!/Antigo/.test(t[2].texto) && /Novo/.test(t[2].texto));
 });
 
-test('Neia funciona sem chave de acesso, recusa outra origem e limita por visitante', async () => {
+test('Margô funciona sem chave de acesso, recusa outra origem e limita por visitante', async () => {
   const W = await worker();
   const {env} = envIA('Resposta [1].');
   const env2 = Object.assign({}, env, {IA_LIMITE_IP: '2'});

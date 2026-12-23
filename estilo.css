@@ -552,3 +552,7 @@ body.mn-gaveta-aberta #iva{display:none}
 .iva-aval button:hover{border-color:var(--gold)}
 .iva-aval button:focus-visible{outline:2px solid var(--foco)}
 .iva-mem{background:var(--gold-soft,#f7efd6);color:var(--gold-ink,#7a5b00);border-radius:8px;padding:2px 8px;font-weight:600}
+#iva.iva-oculta{display:none}
+.iva-botao{position:relative}
+.iva-cont{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#c0392b;color:#fff;font:700 12.5px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.iva-cont[hidden]{display:none}

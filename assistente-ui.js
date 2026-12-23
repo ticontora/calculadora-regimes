@@ -9,12 +9,11 @@
  */
 (function () {
   'use strict';
-  const K = 'calc-regimes:assistente:v1', K_BALAO = 'calc-regimes:assistente:balao';
+  const K = 'calc-regimes:assistente:v1';
   const SERVIDOR = 'https://apuracao-rfb.ti-abb.workers.dev';
   const MAX_MSGS = 40;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const ls = (() => { try { return window.localStorage; } catch (e) { return null; } })();
-  const ss = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
   try { ls && ls.removeItem(K); } catch (e) { /* sem acesso */ } // apaga conversas guardadas por versões antigas
   let msgs = []; // {papel: 'usuario'|'iva', texto, fontes?, erro?}; vive só na memória da página
   const salvar = () => { if (msgs.length > MAX_MSGS) msgs = msgs.slice(-MAX_MSGS); };
@@ -48,7 +47,7 @@
     raiz.innerHTML =
       '<div class="iva-balao" id="iva-balao" hidden><button type="button" class="iva-balao-txt" data-iva="abrir">Oi, eu sou a <b>Margô</b>! Como posso te ajudar na reforma hoje?</button>' +
       '<button type="button" class="iva-balao-x" data-iva="fechar-balao" aria-label="Fechar balão">×</button></div>' +
-      '<button type="button" class="iva-botao" id="iva-botao" data-iva="abrir" aria-label="Conversar com a Margô, assistente da Reforma Tributária" aria-expanded="false" aria-controls="iva-painel">' + avatar('margo-b') + '</button>' +
+      '<button type="button" class="iva-botao" id="iva-botao" data-iva="abrir" aria-label="Conversar com a Margô, assistente da Reforma Tributária" aria-expanded="false" aria-controls="iva-painel">' + avatar('margo-b') + '<span class="iva-cont" id="iva-cont" aria-hidden="true" hidden></span></button>' +
       '<section class="iva-painel" id="iva-painel" role="dialog" aria-label="Conversa com a Margô" hidden>' +
         '<header class="iva-cab">' + avatar('margo-c') + '<div><b>Margô</b><span>Mentora de Apuração da Reforma com Guias Oficiais</span></div>' +
           '<button type="button" class="iva-acao" data-iva="nova" title="Apagar a conversa e começar de novo">Nova conversa</button>' +
@@ -91,14 +90,32 @@
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('iva-form').requestSubmit(); }
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && aberto) fechar(); });
-    // balão aparece um pouco depois de abrir a página, uma vez por sessão (até ser fechado)
-    if (!(ss && ss.getItem(K_BALAO))) setTimeout(() => { if (!aberto) document.getElementById('iva-balao').hidden = false; }, 1500);
+    // A Margô fica fora da tela de apresentação; ao entrar no sistema ela se apresenta (uma vez por visita)
+    const intro = document.getElementById('intro');
+    const naIntro = () => !!(intro && !intro.hidden);
+    const atualizarVisivel = () => {
+      raiz.classList.toggle('iva-oculta', naIntro() && !aberto);
+      if (!naIntro() && !apresentou) {
+        apresentou = true;
+        setTimeout(() => { if (!aberto && !naIntro()) { document.getElementById('iva-balao').hidden = false; marcarNaoLida(1); } }, 1200);
+      }
+    };
+    if (intro) new MutationObserver(atualizarVisivel).observe(intro, {attributes: true, attributeFilter: ['hidden']});
+    atualizarVisivel();
     desenhar();
   }
-  function esconderBalao() { const b = document.getElementById('iva-balao'); if (b) b.hidden = true; try { ss && ss.setItem(K_BALAO, '1'); } catch (e) { /* ok */ } }
+  let apresentou = false, naoLidas = 0;
+  function marcarNaoLida(n) {
+    naoLidas = n === 0 ? 0 : naoLidas + n;
+    const c = document.getElementById('iva-cont'), b = document.getElementById('iva-botao'); if (!c || !b) return;
+    c.hidden = !naoLidas; c.textContent = naoLidas > 9 ? '9+' : String(naoLidas);
+    b.setAttribute('aria-label', 'Conversar com a Margô, assistente da Reforma Tributária' + (naoLidas ? ' (' + naoLidas + (naoLidas === 1 ? ' mensagem nova)' : ' mensagens novas)') : ''));
+  }
+  function esconderBalao() { const b = document.getElementById('iva-balao'); if (b) b.hidden = true; }
 
   function abrir() {
-    montar(); aberto = true; esconderBalao();
+    montar(); aberto = true; esconderBalao(); marcarNaoLida(0);
+    document.getElementById('iva').classList.remove('iva-oculta');
     document.getElementById('iva-painel').hidden = false;
     document.getElementById('iva-botao').setAttribute('aria-expanded', 'true');
     document.getElementById('iva').classList.add('iva-aberta');
@@ -110,6 +127,7 @@
     document.getElementById('iva-painel').hidden = true;
     document.getElementById('iva-botao').setAttribute('aria-expanded', 'false');
     document.getElementById('iva').classList.remove('iva-aberta');
+    const it = document.getElementById('intro'); if (it && !it.hidden) document.getElementById('iva').classList.add('iva-oculta');
     document.getElementById('iva-botao').focus();
   }
 
@@ -158,6 +176,7 @@
       resp = {papel: 'iva', erro: true, texto: 'Não consegui responder agora. Confira a internet e mande a pergunta de novo, por favor.'};
     }
     msgs.push(resp); enviando = false; salvar(); desenhar(); agendarOcioso();
+    if (!aberto) marcarNaoLida(1); // respondeu com a janela fechada: conta como mensagem nova
     const t = document.getElementById('iva-txt'); if (t) t.focus();
   }
 

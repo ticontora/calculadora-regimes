@@ -543,3 +543,7 @@ td.futuro{color:var(--gold-ink);font-style:italic;text-align:right !important;wh
 @media (prefers-reduced-motion:reduce){.iva-balao,.iva-painel{animation:none}.iva-pontos i{animation:none}.iva-botao{transition:none}}
 @media (max-width:640px){#iva{right:12px;bottom:12px}.iva-aberta{left:0;right:0;top:0;bottom:0}.iva-aberta .iva-painel{width:100vw;height:100dvh;border-radius:0;border:0}}
 body.mn-gaveta-aberta #iva{display:none}
+.iva-sim-nao{display:flex;gap:8px;margin-top:8px}
+.iva-sim-nao button{min-width:72px;min-height:38px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;border:1.5px solid #14213d;background:#fff;color:#14213d}
+.iva-sim-nao button:first-child{background:#14213d;color:#fff}
+.iva-sim-nao button:focus-visible{outline:3px solid var(--foco);outline-offset:2px}

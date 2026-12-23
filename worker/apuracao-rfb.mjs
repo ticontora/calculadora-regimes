@@ -230,8 +230,8 @@ function identidade(idx) {
 async function perguntarIA(env, pergunta, trechos, historico, idx) {
   const contexto = trechos.map((t, i) => '[' + (i + 1) + '] ' + t.titulo + ' (fonte: ' + t.fonte + ')\n' + t.texto).join('\n\n');
   const messages = [{role: 'system', content: identidade(idx) + '\n\nREGRAS:\n' +
-    '- Responda em português do Brasil, direto e claro (até 250 palavras; cálculos podem ser mais longos).\n' +
-    '- Use SOMENTE as informações dos trechos numerados abaixo e da conversa. Cite o número do trecho entre colchetes, como [1], em cada afirmação sobre a lei.\n' +
+    '- Responda em português do Brasil, de um jeito natural e fácil de entender, como uma contadora experiente explicando para um cliente que não é da área: frases curtas, sem juridiquês, e explique cada sigla na primeira vez que aparecer (por exemplo, CBS é a contribuição federal que substitui PIS e Cofins). Não se apresente nem repita o seu nome nas respostas; vá direto ao ponto. Até 180 palavras; cálculos podem ser um pouco mais longos.\n' +
+    '- Use SOMENTE as informações dos trechos numerados abaixo e da conversa. Indique a fonte com o número do trecho entre colchetes, como [1], no fim da frase principal; não repita a citação em toda frase.\n' +
     '- Em perguntas de cálculo, mostre o passo a passo numerado com a fórmula; se o usuário der valores, faça a conta etapa por etapa e confira o resultado. Deixe claro quando a alíquota usada é estimativa.\n' +
     '- Se os trechos não responderem, diga: "Não encontrei isso na minha base." e sugira consultar a LC 214/2025 ou a Receita Federal.\n' +
     '- Nunca invente artigos, números ou prazos que não estejam nos trechos. Não dê parecer sobre caso concreto: explique a regra.\n\nTRECHOS:\n' + contexto}];
@@ -240,7 +240,7 @@ async function perguntarIA(env, pergunta, trechos, historico, idx) {
   let ultimoErro = null; const tentativas = [];
   for (const modelo of MODELOS_IA) {
     try {
-      const r = await env.AI.run(modelo, {messages, max_tokens: 1800, temperature: 0.2});
+      const r = await env.AI.run(modelo, {messages, max_tokens: 1000, temperature: 0.2});
       const txt = String(textoDaIA(r)).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
       if (txt) return {resposta: txt, modelo}; tentativas.push(modelo + ': vazio ' + JSON.stringify(r).slice(0, 300));
     } catch (e) { ultimoErro = e; tentativas.push(modelo + ': ' + String(e && e.message || e).slice(0, 200)); }

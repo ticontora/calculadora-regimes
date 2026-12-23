@@ -4,8 +4,8 @@
  *
  * Respostas: servidor do escritório (worker/apuracao-rfb.mjs, rota /assistente, aberta ao site)
  * com Workers AI, usando só a base oficial em dados/base-reforma/.
- * Memória: a conversa fica neste navegador (localStorage) e as últimas trocas vão junto com cada
- * pergunta, para a Margô entender a continuação ("e no Simples?"). O botão "Nova conversa" apaga tudo.
+ * Memória: só durante a visita. As últimas trocas vão junto com cada pergunta, para a Margô entender
+ * a continuação ("e no Simples?"). Ao recarregar o site a conversa começa do zero; nada fica salvo.
  */
 (function () {
   'use strict';
@@ -15,10 +15,16 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const ls = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   const ss = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
-  const lerMsgs = () => { try { const v = JSON.parse((ls && ls.getItem(K)) || 'null'); return v && Array.isArray(v.msgs) ? v.msgs : []; } catch (e) { return []; } };
-  let msgs = lerMsgs(); // {papel: 'usuario'|'iva', texto, fontes?, erro?}
-  const salvar = () => { try { ls && ls.setItem(K, JSON.stringify({msgs: msgs.slice(-MAX_MSGS)})); } catch (e) { /* cheio */ } };
-  let enviando = false, aberto = false;
+  try { ls && ls.removeItem(K); } catch (e) { /* sem acesso */ } // apaga conversas guardadas por versões antigas
+  let msgs = []; // {papel: 'usuario'|'iva', texto, fontes?, erro?}; vive só na memória da página
+  const salvar = () => { if (msgs.length > MAX_MSGS) msgs = msgs.slice(-MAX_MSGS); };
+  let enviando = false, aberto = false, perguntandoPresenca = false, timerOcioso = null;
+  const OCIOSO_MS = () => Number(window.__MARGO_OCIOSO_MS) || 5 * 60 * 1000; // 5 min sem resposta da pessoa
+  function agendarOcioso() {
+    clearTimeout(timerOcioso);
+    if (!aberto || enviando || perguntandoPresenca || !msgs.some(m => m.papel === 'usuario')) return;
+    timerOcioso = setTimeout(() => { if (aberto && !enviando) { perguntandoPresenca = true; desenhar(); } }, OCIOSO_MS());
+  }
 
   const SUGESTOES = ['O que muda em 2027 com a CBS?', 'Como calcular CBS e IBS de uma venda de R$ 1.000?', 'Como funciona o crédito se o fornecedor não pagar?', 'Qual a redução no aluguel de imóveis?'];
 
@@ -59,8 +65,18 @@
       if (a === 'abrir') abrir();
       else if (a === 'fechar') fechar();
       else if (a === 'fechar-balao') { esconderBalao(); }
-      else if (a === 'nova') { msgs = []; salvar(); desenhar(); document.getElementById('iva-txt').focus(); }
+      else if (a === 'nova') { msgs = []; perguntandoPresenca = false; clearTimeout(timerOcioso); desenhar(); document.getElementById('iva-txt').focus(); }
       else if (a === 'sugestao') perguntar(b.textContent);
+      else if (a === 'sim') {
+        perguntandoPresenca = false;
+        msgs.push({papel: 'iva', local: true, texto: 'Que bom! Pode mandar a sua próxima dúvida.'});
+        desenhar(); document.getElementById('iva-txt').focus(); agendarOcioso();
+      } else if (a === 'nao') {
+        perguntandoPresenca = false;
+        msgs.push({papel: 'iva', local: true, texto: 'Obrigada pela conversa! Quando precisar, é só me chamar. Até logo!'});
+        desenhar();
+        setTimeout(() => { msgs = []; fechar(); desenhar(); }, 2500);
+      }
     });
     document.getElementById('iva-form').addEventListener('submit', e => {
       e.preventDefault();
@@ -68,6 +84,7 @@
       const v = t.value.trim(); if (!v) return;
       t.value = ''; perguntar(v);
     });
+    document.getElementById('iva-txt').addEventListener('input', () => { if (!perguntandoPresenca) agendarOcioso(); });
     document.getElementById('iva-txt').addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('iva-form').requestSubmit(); }
     });
@@ -83,11 +100,11 @@
     document.getElementById('iva-painel').hidden = false;
     document.getElementById('iva-botao').setAttribute('aria-expanded', 'true');
     document.getElementById('iva').classList.add('iva-aberta');
-    desenhar();
+    desenhar(); agendarOcioso();
     setTimeout(() => document.getElementById('iva-txt').focus(), 50);
   }
   function fechar() {
-    aberto = false;
+    aberto = false; clearTimeout(timerOcioso); perguntandoPresenca = false;
     document.getElementById('iva-painel').hidden = true;
     document.getElementById('iva-botao').setAttribute('aria-expanded', 'false');
     document.getElementById('iva').classList.remove('iva-aberta');
@@ -96,33 +113,37 @@
 
   function desenhar() {
     const box = document.getElementById('iva-msgs'); if (!box) return;
-    const boasVindas = '<div class="iva-msg iva-ela"><p>Oi! Eu sou a <b>Margô</b>: <b>M</b>entora de <b>A</b>puração da <b>R</b>eforma com <b>G</b>uias <b>O</b>ficiais. Sou a assistente da Reforma Tributária desta calculadora. Tiro dúvidas sobre CBS, IBS, Imposto Seletivo, créditos, Simples, imóveis e a transição até 2033, e mostro o passo a passo dos cálculos, sempre com a fonte oficial. Lembro da nossa conversa neste navegador.</p></div>';
+    const boasVindas = '<div class="iva-msg iva-ela"><p>Oi! Eu sou a <b>Margô</b>: <b>M</b>entora de <b>A</b>puração da <b>R</b>eforma com <b>G</b>uias <b>O</b>ficiais. Sou a assistente da Reforma Tributária desta calculadora. Tiro dúvidas sobre CBS, IBS, Imposto Seletivo, créditos, Simples, imóveis e a transição até 2033, e mostro o passo a passo dos cálculos, sempre com a fonte oficial. Lembro do que conversamos enquanto você estiver aqui.</p></div>';
     box.innerHTML = boasVindas + (msgs.length ? msgs.map(m => m.papel === 'usuario'
       ? '<div class="iva-msg iva-eu"><p>' + esc(m.texto) + '</p></div>'
       : '<div class="iva-msg iva-ela' + (m.erro ? ' iva-erro' : '') + '">' + (m.erro ? '<p>' + esc(m.texto) + '</p>' : formatar(m.texto, m.fontes || [])) +
         (m.fontes && m.fontes.length ? '<details class="iva-fontes"><summary>Fontes (' + m.fontes.length + ')</summary><ol>' + m.fontes.map(f => '<li><b>' + esc(f.titulo) + '</b> — ' + esc(f.fonte) + '</li>').join('') + '</ol></details>' : '') + '</div>').join('')
       : '<div class="iva-sugestoes">' + SUGESTOES.map(s => '<button type="button" data-iva="sugestao">' + esc(s) + '</button>').join('') + '</div>') +
-      (enviando ? '<div class="iva-msg iva-ela iva-pensando"><p><span class="iva-pontos"><i></i><i></i><i></i></span> Consultando as leis… (leva de 10 a 40 segundos)</p></div>' : '');
+      (perguntandoPresenca ? '<div class="iva-msg iva-ela"><p>Ei… Você ainda está aí?</p><div class="iva-sim-nao"><button type="button" data-iva="sim">Sim</button><button type="button" data-iva="nao">Não</button></div></div>' : '') +
+      (enviando ? '<div class="iva-msg iva-ela iva-pensando"><p><span class="iva-pontos"><i></i><i></i><i></i></span> Margô está pensando…</p></div>' : '');
     box.scrollTop = box.scrollHeight;
     const env = document.querySelector('#iva-form .iva-enviar'); if (env) env.disabled = enviando;
   }
 
   async function perguntar(p) {
     if (enviando || !p) return;
+    perguntandoPresenca = false; clearTimeout(timerOcioso);
     if (!aberto) abrir();
-    const historico = msgs.filter(m => !m.erro).slice(-6).map(m => ({papel: m.papel, texto: String(m.texto).slice(0, 700)}));
+    const historico = msgs.filter(m => !m.erro && !m.local).slice(-6).map(m => ({papel: m.papel, texto: String(m.texto).slice(0, 700)}));
     msgs.push({papel: 'usuario', texto: p}); enviando = true; salvar(); desenhar();
     let resp;
+    const enviar = () => fetch(SERVIDOR + '/assistente', {method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store',
+      headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pergunta: p, historico})});
     try {
-      const r = await fetch(SERVIDOR + '/assistente', {method: 'POST', mode: 'cors', credentials: 'omit', cache: 'no-store',
-        headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pergunta: p, historico})});
+      let r;
+      try { r = await enviar(); } catch (e) { await new Promise(ok => setTimeout(ok, 1500)); r = await enviar(); } // uma nova tentativa em falha de rede
       let j = null; try { j = await r.json(); } catch (e) { j = null; }
       resp = r.ok ? {papel: 'iva', texto: j.resposta || '', fontes: j.fontes || []}
         : {papel: 'iva', erro: true, texto: (j && j.erro && j.erro.mensagem) || ('Não consegui responder agora (HTTP ' + r.status + ').')};
     } catch (e) {
-      resp = {papel: 'iva', erro: true, texto: 'Não consegui falar com o servidor. Confira a internet e tente de novo.'};
+      resp = {papel: 'iva', erro: true, texto: 'Não consegui responder agora. Confira a internet e mande a pergunta de novo, por favor.'};
     }
-    msgs.push(resp); enviando = false; salvar(); desenhar();
+    msgs.push(resp); enviando = false; salvar(); desenhar(); agendarOcioso();
     const t = document.getElementById('iva-txt'); if (t) t.focus();
   }
 

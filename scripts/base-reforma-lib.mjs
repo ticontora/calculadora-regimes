@@ -21,14 +21,19 @@ export function decodificar(bytes, contentType) {
     const cabeca = new TextDecoder('latin1').decode(bytes.slice(0, 4000));
     cs = (cabeca.match(/charset=["']?([\w-]+)/i) || [])[1];
   }
-  cs = (cs || 'utf-8').toLowerCase();
+  cs = (cs || '').toLowerCase();
+  // UTF-8 só se o conteúdo for UTF-8 válido; senão windows-1252 (o Planalto mistura e nem sempre declara)
+  if (!cs || cs === 'utf-8' || cs === 'utf8') {
+    try { return new TextDecoder('utf-8', {fatal: true}).decode(bytes); } catch (e) { cs = 'windows-1252'; }
+  }
   if (cs === 'iso-8859-1' || cs === 'latin1') cs = 'windows-1252';
-  try { return new TextDecoder(cs).decode(bytes); } catch (e) { return new TextDecoder('utf-8').decode(bytes); }
+  try { return new TextDecoder(cs).decode(bytes); } catch (e) { return new TextDecoder('windows-1252').decode(bytes); }
 }
 
 // HTML → texto em linhas. Remove o que foi revogado (riscado) e marca títulos de página.
 export function htmlParaTexto(html, marcarTitulos) {
   let s = String(html)
+    .replace(/\s*[\r\n]+\s*/g, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<(script|style|noscript|nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<(strike|s|del)\b[\s\S]*?<\/\1>/gi, ' ');
@@ -39,7 +44,7 @@ export function htmlParaTexto(html, marcarTitulos) {
     .replace(/<\/t[dh]>/gi, ' ')
     .replace(/<[^>]+>/g, ' ');
   s = entidades(s).replace(/\u00a0/g, ' ');
-  return s.split('\n').map(l => l.replace(/[ \t\r\f\v]+/g, ' ').trim()).filter(Boolean).join('\n');
+  return s.split('\n').map(l => l.replace(/[ \t\r\f\v]+/g, ' ').trim()).filter(l => l && !/^[.\s…]+$/.test(l)).join('\n');
 }
 
 const TETO = 1600;
@@ -57,14 +62,15 @@ export function fatiar(texto, teto) {
 }
 
 const RE_ART = /^Art\.\s*(\d{1,4}(?:\.\d{3})*)\s*[ºo°]?\s*(-\s*[A-Z]{1,2})?\b/;
+const RE_ART_CITADO = /^["“”']\s*Art\.\s*(\d{1,4}(?:\.\d{3})*)\s*[ºo°]?\s*(-\s*[A-Z]{1,2})?\b/;
 const RE_ESTRUTURA = /^(LIVRO|T[ÍI]TULO|CAP[ÍI]TULO|SE[ÇC][ÃA]O|Se[çc][ãa]o|SUBSE[ÇC][ÃA]O|Subse[çc][ãa]o)\s+[IVXLCDM]+\b/;
 
-const rotulo = a => a.startsWith('anexo-') ? 'Anexo ' + a.slice(6) : 'art. ' + a;
+const rotulo = a => a.startsWith('anexo-') ? 'Anexo ' + a.slice(6) : a.startsWith('cit-') ? 'texto dado ao art. ' + a.slice(4) + ' da norma alterada' : 'art. ' + a;
 // Texto de lei → um trecho por artigo (artigos longos em partes), com o capítulo como contexto
 export function dividirLei(texto, fonte) {
   const linhas = texto.split('\n');
   const trechos = [];
-  let estrutura = {}, art = null, buf = [], capAtual = '';
+  let estrutura = {}, art = null, artPai = null, buf = [], capAtual = '';
   const fechar = () => {
     if (!art || !buf.length) return;
     const corpo = buf.join('\n');
@@ -96,9 +102,20 @@ export function dividirLei(texto, fonte) {
       capAtual = 'Anexos';
       continue;
     }
+    const cit = l.match(RE_ART_CITADO);
+    if (cit && art && !art.startsWith('anexo')) {
+      // artigo de outra norma reescrito por esta lei (ex.: EC 132 alterando a Constituição)
+      fechar();
+      const n = cit[1].replace(/\./g, '') + (cit[2] ? cit[2].replace(/\s/g, '') : '');
+      artPai = artPai || art;
+      art = 'cit-' + n;
+      buf = [l];
+      continue;
+    }
     const m = l.match(RE_ART);
     if (m) {
       fechar();
+      artPai = null;
       art = m[1].replace(/\./g, '') + (m[2] ? m[2].replace(/\s/g, '') : '');
       buf = [l];
       capAtual = ['livro', 'titulo', 'capitulo', 'secao', 'subsecao'].map(k => estrutura[k]).filter(Boolean).join(' › ');
@@ -140,8 +157,12 @@ export function montarIndice(docs) {
     termosIA(d.texto).forEach(w => { conta[w] = Math.min(6, (conta[w] || 0) + 1); });
     for (const w in conta) (postings[w] = postings[w] || []).push([i, Math.min(9, conta[w])]);
   });
-  const limite = Math.max(30, docs.length * 0.25);
-  for (const w in postings) if (postings[w].length > limite || w.length < 2) delete postings[w];
+  const limite = Math.max(30, docs.length * 0.08);
+  for (const w in postings) {
+    if (postings[w].length > limite || w.length < 2 || /^\d{5,}$/.test(w)) { delete postings[w]; continue; }
+    // termo raro só no corpo (peso 1) em muitos documentos pesa pouco: guarda só os mais fortes
+    if (postings[w].length > 60) postings[w] = postings[w].filter(p => p[1] > 1);
+  }
   return postings;
 }
 

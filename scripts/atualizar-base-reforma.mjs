@@ -71,7 +71,8 @@ for (const f of fontes) {
   }
   if (!trechos) {
     // reaproveita o que havia
-    trechos = docsAnteriores.filter(d => d[6] === f.id).map(d => ({id: d[0], titulo: d[1], contexto: d[7] || '', texto: textosAnteriores[d[0]] || '', fonte: d[2], url: d[3]})).filter(t => t.texto);
+    const pos = fontes.findIndex(x => x.id === f.id);
+    trechos = docsAnteriores.filter(d => d[5] === pos && (anterior.versao || 0) >= 3).map(d => ({id: d[0], titulo: d[1], contexto: '', texto: textosAnteriores[d[0]] || '', fonte: d[2], url: f.url})).filter(t => t.texto);
   }
   const mudou = textoHash && (!ant || ant.hash !== textoHash);
   if (mudou && ant) alteracoes.push('- ' + agora.slice(0, 10) + ': ' + f.sigla + ' mudou (' + (ant.trechos || 0) + ' → ' + trechos.length + ' trechos). ' + f.url);
@@ -91,13 +92,13 @@ for (let i = 0; i < docs.length; i += POR_FRAG) {
   const frag = {};
   const n = i / POR_FRAG;
   docs.slice(i, i + POR_FRAG).forEach((d, j) => {
-    frag[d.id] = d.texto;
-    // [id, titulo, fonte, url, fragmento, curado, fonteId, contexto]
-    lista.push([d.id, d.titulo, d.fonte, d.url || '', n, d.curado, d.fonteId || '', d.contexto || '']);
+    frag[d.id] = (d.contexto ? '[' + d.contexto + ']\n' : '') + d.texto;
+    // [id, titulo, fonte (citação), fragmento, curado, posição da fonte em "fontes" (-1 = curado)]
+    lista.push([d.id, d.titulo, d.fonte, n, d.curado, d.fonteId ? fontes.findIndex(f => f.id === d.fonteId) : -1]);
   });
   fs.writeFileSync(path.join(SAIDA, 'p-' + String(n).padStart(3, '0') + '.json'), JSON.stringify(frag));
 }
-const indice = {versao: 2, geradoEm: agora, porFragmento: POR_FRAG, fontes: situacao, docs: lista, termos};
+const indice = {versao: 3, geradoEm: agora, porFragmento: POR_FRAG, fontes: situacao, docs: lista, termos};
 fs.writeFileSync(path.join(SAIDA, 'indice.json'), JSON.stringify(indice));
 
 // cópia simples dos curados no endereço antigo (servidores ainda na versão anterior)

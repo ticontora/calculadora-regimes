@@ -177,7 +177,7 @@ test('servidor: ambiente restrito, DARF RAD validado e cota de 4 por dia', async
 });
 
 /* ---------- Assistente da Reforma (Workers AI simulado) ---------- */
-const BASE_JSON = require('../dados/base-reforma.json');
+const BASE_JSON = require('../dados/base-reforma-curada.json');
 function envIA(respostaIA, falhar) {
   const chamadas = [];
   return {chamadas, env: Object.assign({}, ENV, {

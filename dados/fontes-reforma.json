@@ -1,0 +1,16 @@
+{
+  "descricao": "Fontes oficiais que alimentam o Assistente da Reforma. Só órgãos públicos: Planalto (texto compilado das leis) e Receita Federal. A rotina semanal baixa cada uma de novo e reconstrói a base.",
+  "fontes": [
+    {"id": "lc214", "sigla": "LC 214/2025", "nome": "Lei Complementar 214/2025 (IBS, CBS e Imposto Seletivo), texto compilado", "orgao": "Presidência da República (Planalto)", "tipo": "lei", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm"},
+    {"id": "ec132", "sigla": "EC 132/2023", "nome": "Emenda Constitucional 132/2023 (Reforma Tributária)", "orgao": "Presidência da República (Planalto)", "tipo": "lei", "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm"},
+    {"id": "lc227", "sigla": "LC 227/2026", "nome": "Lei Complementar 227/2026 (Comitê Gestor do IBS e alterações da LC 214)", "orgao": "Presidência da República (Planalto)", "tipo": "lei", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm"},
+    {"id": "lc224", "sigla": "LC 224/2025", "nome": "Lei Complementar 224/2025 (acréscimo na presunção do Lucro Presumido)", "orgao": "Presidência da República (Planalto)", "tipo": "lei", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm"},
+    {"id": "lc238", "sigla": "LC 238/2026", "nome": "Lei Complementar 238/2026 (limite do MEI)", "orgao": "Presidência da República (Planalto)", "tipo": "lei", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp238.htm"},
+    {"id": "lc239", "sigla": "LC 239/2026", "nome": "Lei Complementar 239/2026 (Lucro Presumido a partir de 2027)", "orgao": "Presidência da República (Planalto)", "tipo": "lei", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp239.htm"},
+    {"id": "rfb-faq", "sigla": "Receita — APIs da apuração da CBS (FAQ)", "nome": "Receita Federal: perguntas frequentes das APIs da Apuração Assistida da CBS", "orgao": "Receita Federal", "tipo": "pagina", "url": "https://docs.receitafederal.gov.br/apuracao-cbs/faq.html"},
+    {"id": "rfb-credito", "sigla": "Receita — consulta de créditos de CBS", "nome": "Receita Federal: API de consulta de créditos de CBS", "orgao": "Receita Federal", "tipo": "pagina", "url": "https://docs.receitafederal.gov.br/apuracao-cbs/credito.html"},
+    {"id": "rfb-debito", "sigla": "Receita — consulta de débitos de CBS", "nome": "Receita Federal: API de consulta de débitos de CBS", "orgao": "Receita Federal", "tipo": "pagina", "url": "https://docs.receitafederal.gov.br/apuracao-cbs/debito.html"},
+    {"id": "rfb-rad", "sigla": "Receita — DARF de recolhimento pelo adquirente", "nome": "Receita Federal: geração de DARF RAD", "orgao": "Receita Federal", "tipo": "pagina", "url": "https://docs.receitafederal.gov.br/apuracao-cbs/gerar-darf-ad.html"},
+    {"id": "rfb-pcont", "sigla": "Receita — DARF de pagamento pelo contribuinte", "nome": "Receita Federal: geração de DARF PCONT", "orgao": "Receita Federal", "tipo": "pagina", "url": "https://docs.receitafederal.gov.br/apuracao-cbs/gerar-darf-contrib.html"}
+  ]
+}

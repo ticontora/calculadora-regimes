@@ -24,13 +24,12 @@ const curada = JSON.parse(fs.readFileSync(path.join(RAIZ, 'dados/base-reforma-cu
 
 // Execução anterior (para reaproveitar fonte que falhar e para registrar mudanças)
 let anterior = null;
-const textosAnteriores = {};
+let docsAnteriores = []; // [id, titulo, citação, curado, posição da fonte, texto]
 try {
   anterior = JSON.parse(fs.readFileSync(path.join(SAIDA, 'indice.json'), 'utf8'));
-  for (const f of fs.readdirSync(SAIDA).filter(n => /^p-\d+\.json$/.test(n))) Object.assign(textosAnteriores, JSON.parse(fs.readFileSync(path.join(SAIDA, f), 'utf8')));
+  if ((anterior.versao || 0) >= 4) for (const f of fs.readdirSync(SAIDA).filter(n => /^p-\d+\.json$/.test(n)).sort()) docsAnteriores = docsAnteriores.concat(JSON.parse(fs.readFileSync(path.join(SAIDA, f), 'utf8')));
 } catch (e) { anterior = null; }
 const situacaoAnterior = Object.fromEntries(((anterior && anterior.fontes) || []).map(f => [f.id, f]));
-const docsAnteriores = (anterior && anterior.docs) || [];
 
 async function baixar(url) {
   let ultimo;
@@ -72,7 +71,7 @@ for (const f of fontes) {
   if (!trechos) {
     // reaproveita o que havia
     const pos = fontes.findIndex(x => x.id === f.id);
-    trechos = docsAnteriores.filter(d => d[5] === pos && (anterior.versao || 0) >= 3).map(d => ({id: d[0], titulo: d[1], contexto: '', texto: textosAnteriores[d[0]] || '', fonte: d[2], url: f.url})).filter(t => t.texto);
+    trechos = docsAnteriores.filter(d => d[4] === pos).map(d => ({id: d[0], titulo: d[1], contexto: '', texto: d[5] || '', fonte: d[2], url: f.url})).filter(t => t.texto);
   }
   const mudou = textoHash && (!ant || ant.hash !== textoHash);
   if (mudou && ant) alteracoes.push('- ' + agora.slice(0, 10) + ': ' + f.sigla + ' mudou (' + (ant.trechos || 0) + ' → ' + trechos.length + ' trechos). ' + f.url);
@@ -83,23 +82,26 @@ for (const f of fontes) {
   console.log((erro ? '✗ ' : '✓ ') + f.sigla + ': ' + trechos.length + ' trechos' + (erro ? ' — ' + erro : '') + (mudou ? ' (mudou)' : ''));
 }
 
-// 3) Índice + fragmentos
+// 3) Índice (fatiado por termo) + fragmentos de texto
+//   indice.json  situação das fontes e contagens (pequeno)
+//   t-NN.json    termo → [[posição do documento, peso]]  (fatia = fnv(termo) % FATIAS_TERMOS)
+//   p-NNN.json   [[id, titulo, citação, curado, posição da fonte, texto], ...]  (posição = fragmento*POR_FRAG + i)
+const FATIAS_TERMOS = 64;
 const termos = montarIndice(docs);
 fs.mkdirSync(SAIDA, {recursive: true});
-for (const f of fs.readdirSync(SAIDA).filter(n => /^p-\d+\.json$/.test(n))) fs.unlinkSync(path.join(SAIDA, f));
-const lista = [];
+for (const f of fs.readdirSync(SAIDA).filter(n => /^[pt]-\d+\.json$/.test(n))) fs.unlinkSync(path.join(SAIDA, f));
 for (let i = 0; i < docs.length; i += POR_FRAG) {
-  const frag = {};
   const n = i / POR_FRAG;
-  docs.slice(i, i + POR_FRAG).forEach((d, j) => {
-    frag[d.id] = (d.contexto ? '[' + d.contexto + ']\n' : '') + d.texto;
-    // [id, titulo, fonte (citação), fragmento, curado, posição da fonte em "fontes" (-1 = curado)]
-    lista.push([d.id, d.titulo, d.fonte, n, d.curado, d.fonteId ? fontes.findIndex(f => f.id === d.fonteId) : -1]);
-  });
+  const frag = docs.slice(i, i + POR_FRAG).map(d => [d.id, d.titulo, d.fonte, d.curado, d.fonteId ? fontes.findIndex(f => f.id === d.fonteId) : -1,
+    (d.contexto ? '[' + d.contexto + ']\n' : '') + d.texto]);
   fs.writeFileSync(path.join(SAIDA, 'p-' + String(n).padStart(3, '0') + '.json'), JSON.stringify(frag));
 }
-const indice = {versao: 3, geradoEm: agora, porFragmento: POR_FRAG, fontes: situacao, docs: lista, termos};
-fs.writeFileSync(path.join(SAIDA, 'indice.json'), JSON.stringify(indice));
+const fatias = Array.from({length: FATIAS_TERMOS}, () => ({}));
+for (const w in termos) fatias[parseInt(hash(w), 16) % FATIAS_TERMOS][w] = termos[w];
+fatias.forEach((f, i) => fs.writeFileSync(path.join(SAIDA, 't-' + String(i).padStart(2, '0') + '.json'), JSON.stringify(f)));
+const nCurados = docs.filter(d => d.curado).length;
+const indice = {versao: 4, geradoEm: agora, porFragmento: POR_FRAG, fatiasTermos: FATIAS_TERMOS, nDocs: docs.length, nCurados, fontes: situacao};
+fs.writeFileSync(path.join(SAIDA, 'indice.json'), JSON.stringify(indice, null, 1));
 
 // cópia simples dos curados no endereço antigo (servidores ainda na versão anterior)
 fs.writeFileSync(path.join(RAIZ, 'dados/base-reforma.json'), JSON.stringify(curada, null, 1));
@@ -109,6 +111,6 @@ const cab = '# Alterações nas fontes do Assistente da Reforma\n\nRegistrado pe
 const corpo = fs.existsSync(reg) ? fs.readFileSync(reg, 'utf8').replace(cab, '') : '';
 if (alteracoes.length || !fs.existsSync(reg)) fs.writeFileSync(reg, cab + alteracoes.join('\n') + (alteracoes.length ? '\n' : '') + corpo);
 
-const tam = fs.statSync(path.join(SAIDA, 'indice.json')).size;
-console.log('Base: ' + docs.length + ' documentos, ' + Object.keys(termos).length + ' termos, índice com ' + Math.round(tam / 1024) + ' KB.');
+const maior = Math.max(...fs.readdirSync(SAIDA).filter(n => /^t-/.test(n)).map(n => fs.statSync(path.join(SAIDA, n)).size));
+console.log('Base: ' + docs.length + ' documentos, ' + Object.keys(termos).length + ' termos; maior fatia do índice: ' + Math.round(maior / 1024) + ' KB.');
 if (situacao.some(s => s.erro && !s.trechos)) process.exitCode = 0; // não derruba a rotina: o erro fica registrado em indice.json

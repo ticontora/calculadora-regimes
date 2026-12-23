@@ -158,6 +158,14 @@ const BASE_DIR = 'https://ticontora.github.io/calculadora-regimes/dados/base-ref
 const BASE_REFORMA_URL = 'https://ticontora.github.io/calculadora-regimes/dados/base-reforma.json'; // reserva (só curados)
 // Modelos do plano gratuito, em ordem de preferência (se um falhar, tenta o próximo)
 const MODELOS_IA = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.1-8b-instruct'];
+// Gemma 4 pensa antes de responder (dobra o tempo); para explicar a base pronta, o pensamento não é necessário
+const OPCOES_MODELO = {'@cf/google/gemma-4-26b-a4b-it': {chat_template_kwargs: {enable_thinking: false}}};
+// Memória da Margô: cada resposta boa fica guardada; a mesma pergunta depois sai na hora.
+// A chave inclui a versão das fontes: quando a lei ou a base muda, ela responde de novo com o texto novo.
+const MEMORIA_VERSAO = 1, MEMORIA_TTL = 90 * 86400;
+const versaoBase = idx => fnv(MEMORIA_VERSAO + '|' + (idx && idx.fontes ? idx.fontes.map(f => f.hash || '').join(',') : '') + '|' + (idx ? idx.nDocs + ':' + idx.nCurados : '')).toString(36);
+const chaveMemoria = (idx, pergunta) => fnv(versaoBase(idx) + '|' + [...new Set(termosIA(pergunta))].sort().join(' ')).toString(36);
+const CHAVE_MEMORIA = /^[a-z0-9]{1,13}$/;
 const sem = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const PARADAS = new Set('a o e de da do das dos em no na nos nas um uma para por com que qual quais como quando onde se ou ao aos sobre mais menos ser sao e eh vai fica tem ter isso esse essa este esta minha meu'.split(' '));
 const termosIA = t => sem(t).split(/[^a-z0-9%,]+/).map(w => w.replace(/^,+|,+$/g, '')).filter(w => w.length > 1 && !PARADAS.has(w)).map(w => w.replace(/(oes|aes|eis|ais|es|s)$/, ''));
@@ -240,7 +248,7 @@ async function perguntarIA(env, pergunta, trechos, historico, idx) {
   let ultimoErro = null; const tentativas = [];
   for (const modelo of MODELOS_IA) {
     try {
-      const r = await env.AI.run(modelo, {messages, max_tokens: 2000, temperature: 0.2});
+      const r = await env.AI.run(modelo, Object.assign({messages, max_tokens: 2000, temperature: 0.2}, OPCOES_MODELO[modelo] || {}));
       const txt = String(textoDaIA(r)).replace(/<think>[\s\S]*?<\/think>/g, '').trim();
       if (txt) return {resposta: txt, modelo}; tentativas.push(modelo + ': vazio ' + JSON.stringify(r).slice(0, 300));
     } catch (e) { ultimoErro = e; tentativas.push(modelo + ': ' + String(e && e.message || e).slice(0, 200)); }
@@ -256,6 +264,16 @@ async function assistente(env, b, h) {
   if (SAUDACAO.test(sem(pergunta))) return json({resposta: /obrigad|valeu/.test(sem(pergunta)) ? 'Por nada! Se surgir outra dúvida sobre a reforma, é só perguntar.' : 'Olá! Eu sou a Margô, a assistente da Reforma Tributária. Pergunte sobre CBS, IBS, créditos, Simples, imóveis ou peça o passo a passo de um cálculo.', fontes: [], semBase: true}, 200, h);
   const historico = Array.isArray(b.historico) ? b.historico.filter(x => x && typeof x.texto === 'string').slice(-6) : [];
   const anterior = (historico.filter(x => x.papel !== 'iva').slice(-1)[0] || {}).texto || '';
+  // pergunta que não depende da conversa: tenta a memória primeiro (resposta na hora, sem gastar a cota de IA)
+  const avulsa = !historico.some(x => x.papel !== 'iva');
+  let chave = null;
+  if (avulsa) {
+    try {
+      chave = chaveMemoria(await arquivoBase(env, 'indice.json'), pergunta);
+      const m = await kvGet(env, 'mem:' + chave);
+      if (m && m.resposta) { const rm = json({resposta: m.resposta, fontes: m.fontes || [], chave, daMemoria: true, baseAtualizadaEm: m.base}, 200, h); rm.daMemoria = true; return rm; }
+    } catch (e) { chave = null; }
+  }
   let trechos = [], idx = null;
   try { const r = await buscarTrechos(env, pergunta, anterior, 5); trechos = r.trechos; idx = r.idx; }
   catch (e) { trechos = await buscarReserva(env, pergunta); }
@@ -267,7 +285,21 @@ async function assistente(env, b, h) {
   if (n >= limite) return erro(429, 'COTA_IA', 'O limite de ' + limite + ' perguntas de hoje foi atingido. Volta à meia-noite.', h);
   await kvPut(env, k, n + 1, 26 * 3600);
   const r = await perguntarIA(env, pergunta, trechos, historico, idx);
-  return json({resposta: r.resposta, fontes, modelo: r.modelo, usadasHoje: n + 1, limiteDia: limite, baseAtualizadaEm: idx && idx.geradoEm}, 200, h);
+  if (chave && r.resposta.length > 40 && !/^N[aã]o encontrei/i.test(r.resposta)) {
+    try { await kvPut(env, 'mem:' + chave, {resposta: r.resposta, fontes, pergunta, base: idx && idx.geradoEm, em: Date.now()}, MEMORIA_TTL); } catch (e) { /* memória é bônus */ }
+  }
+  return json({resposta: r.resposta, fontes, modelo: r.modelo, chave, usadasHoje: n + 1, limiteDia: limite, baseAtualizadaEm: idx && idx.geradoEm}, 200, h);
+}
+
+// 👍 guarda por mais tempo; 👎 apaga da memória, e a próxima pessoa recebe uma resposta nova
+async function avaliar(env, b, h) {
+  const chave = String((b && b.chave) || '');
+  if (!CHAVE_MEMORIA.test(chave)) return erro(400, 'CHAVE_INVALIDA', 'Resposta não identificada.', h);
+  const k = 'mem:' + chave, m = await kvGet(env, k);
+  if (!m) return json({ok: true}, 200, h);
+  if (b.util === false) await kvDel(env, k);
+  else if (b.util === true) await kvPut(env, k, Object.assign(m, {boas: (m.boas || 0) + 1}), 2 * MEMORIA_TTL);
+  return json({ok: true}, 200, h);
 }
 
 /* ---------- roteamento ---------- */
@@ -277,19 +309,21 @@ export default {
     const h = cabecalhos(request.headers.get('Origin') || '', env);
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: h});
     // Margô (Assistente da Reforma): aberta ao público do site, sem chave; protegida por origem e limite por visitante
-    if (request.method === 'POST' && new URL(request.url).pathname.replace(/\/+$/, '') === '/assistente') {
+    const caminho = new URL(request.url).pathname.replace(/\/+$/, '');
+    if (request.method === 'POST' && (caminho === '/assistente' || caminho === '/assistente/avaliar')) {
       const origem = request.headers.get('Origin') || '';
       if (origem && !origens(env).includes(origem)) return erro(403, 'ORIGEM_NAO_PERMITIDA', 'Use o assistente pelo site da calculadora.', h);
       try {
         const b = await lerCorpo(request);
         if (!b) return erro(400, 'CORPO_INVALIDO', 'Corpo da requisição inválido.', h);
+        if (caminho === '/assistente/avaliar') return await avaliar(env, b, h);
         const ip = request.headers.get('CF-Connecting-IP') || 'sem-ip';
         const kIp = 'ia-ip:' + fnv(ip).toString(36) + ':' + diaBrasilia(Date.now());
         const limiteIp = Number(env.IA_LIMITE_IP) > 0 ? Number(env.IA_LIMITE_IP) : 15;
         const nIp = (await kvGet(env, kIp)) || 0;
         if (nIp >= limiteIp) return erro(429, 'COTA_VISITANTE', 'Você já fez ' + limiteIp + ' perguntas hoje. Volte amanhã: o limite reinicia à meia-noite.', h);
         const resp = await assistente(env, b, h);
-        if (resp.status === 200) await kvPut(env, kIp, nIp + 1, 26 * 3600);
+        if (resp.status === 200 && !resp.daMemoria) await kvPut(env, kIp, nIp + 1, 26 * 3600); // resposta da memória não gasta a cota
         return resp;
       } catch (e) { return erro(e.status || 502, e.codigo || 'FALHA', e.message || 'Falha no assistente.', h); }
     }

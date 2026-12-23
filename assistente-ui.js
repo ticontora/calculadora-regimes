@@ -68,6 +68,7 @@
       else if (a === 'fechar-balao') { esconderBalao(); }
       else if (a === 'nova') { msgs = []; perguntandoPresenca = false; clearTimeout(timerOcioso); desenhar(); document.getElementById('iva-txt').focus(); }
       else if (a === 'sugestao') perguntar(b.textContent);
+      else if (a === 'util' || a === 'inutil') avaliar(Number(b.dataset.i), a === 'util');
       else if (a === 'sim') {
         perguntandoPresenca = false;
         msgs.push({papel: 'iva', local: true, texto: 'Que bom! Pode mandar a sua próxima dúvida.'});
@@ -112,13 +113,25 @@
     document.getElementById('iva-botao').focus();
   }
 
+  function rodape(m, i) {
+    if (m.erro || m.local || !m.chave) return '';
+    const mem = m.daMemoria ? '<span class="iva-mem" title="Essa pergunta já tinha sido respondida e avaliada antes">⚡ Já sabia essa</span>' : '';
+    if (m.avaliada) return '<div class="iva-aval">' + mem + '<span>' + (m.avaliada === 'sim' ? 'Obrigada! Vou lembrar dessa.' : 'Obrigada! Da próxima vez eu refaço essa resposta.') + '</span></div>';
+    return '<div class="iva-aval">' + mem + '<span>Ajudou?</span><button type="button" data-iva="util" data-i="' + i + '" aria-label="Sim, ajudou">👍</button><button type="button" data-iva="inutil" data-i="' + i + '" aria-label="Não ajudou">👎</button></div>';
+  }
+  function avaliar(i, util) {
+    const m = msgs[i]; if (!m || !m.chave || m.avaliada) return;
+    m.avaliada = util ? 'sim' : 'nao'; desenhar();
+    fetch(SERVIDOR + '/assistente/avaliar', {method: 'POST', mode: 'cors', credentials: 'omit', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({chave: m.chave, util})}).catch(() => {});
+  }
+
   function desenhar() {
     const box = document.getElementById('iva-msgs'); if (!box) return;
     const boasVindas = '<div class="iva-msg iva-ela"><p>Oi! Eu sou a <b>Margô</b>: <b>M</b>entora de <b>A</b>puração da <b>R</b>eforma com <b>G</b>uias <b>O</b>ficiais. Sou a assistente da Reforma Tributária desta calculadora. Tiro dúvidas sobre CBS, IBS, Imposto Seletivo, créditos, Simples, imóveis e a transição até 2033, e mostro o passo a passo dos cálculos, sempre com a fonte oficial. Lembro do que conversamos enquanto você estiver aqui.</p></div>';
-    box.innerHTML = boasVindas + (msgs.length ? msgs.map(m => m.papel === 'usuario'
+    box.innerHTML = boasVindas + (msgs.length ? msgs.map((m, i) => m.papel === 'usuario'
       ? '<div class="iva-msg iva-eu"><p>' + esc(m.texto) + '</p></div>'
       : '<div class="iva-msg iva-ela' + (m.erro ? ' iva-erro' : '') + '">' + (m.erro ? '<p>' + esc(m.texto) + '</p>' : formatar(m.texto, m.fontes || [])) +
-        (m.fontes && m.fontes.length ? '<details class="iva-fontes"><summary>Fontes (' + m.fontes.length + ')</summary><ol>' + m.fontes.map(f => '<li><b>' + esc(f.titulo) + '</b> — ' + esc(f.fonte) + '</li>').join('') + '</ol></details>' : '') + '</div>').join('')
+        (m.fontes && m.fontes.length ? '<details class="iva-fontes"><summary>Fontes (' + m.fontes.length + ')</summary><ol>' + m.fontes.map(f => '<li><b>' + esc(f.titulo) + '</b> — ' + esc(f.fonte) + '</li>').join('') + '</ol></details>' : '') + rodape(m, i) + '</div>').join('')
       : '<div class="iva-sugestoes">' + SUGESTOES.map(s => '<button type="button" data-iva="sugestao">' + esc(s) + '</button>').join('') + '</div>') +
       (perguntandoPresenca ? '<div class="iva-msg iva-ela"><p>Ei… Você ainda está aí?</p><div class="iva-sim-nao"><button type="button" data-iva="sim">Sim</button><button type="button" data-iva="nao">Não</button></div></div>' : '') +
       (enviando ? '<div class="iva-msg iva-ela iva-pensando"><p><span class="iva-pontos"><i></i><i></i><i></i></span> Margô está pensando…</p></div>' : '');
@@ -139,7 +152,7 @@
       let r;
       try { r = await enviar(); } catch (e) { await new Promise(ok => setTimeout(ok, 1500)); r = await enviar(); } // uma nova tentativa em falha de rede
       let j = null; try { j = await r.json(); } catch (e) { j = null; }
-      resp = r.ok ? {papel: 'iva', texto: j.resposta || '', fontes: j.fontes || []}
+      resp = r.ok ? {papel: 'iva', texto: j.resposta || '', fontes: j.fontes || [], chave: j.chave || null, daMemoria: !!j.daMemoria}
         : {papel: 'iva', erro: true, texto: (j && j.erro && j.erro.mensagem) || ('Não consegui responder agora (HTTP ' + r.status + ').')};
     } catch (e) {
       resp = {papel: 'iva', erro: true, texto: 'Não consegui responder agora. Confira a internet e mande a pergunta de novo, por favor.'};

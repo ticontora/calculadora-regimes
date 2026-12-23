@@ -274,3 +274,32 @@ test('Margô funciona sem chave de acesso, recusa outra origem e limita por visi
     assert.strictEqual((await W.fetch(new Request('https://w.exemplo/empresas'), env2)).status, 401);
   });
 });
+
+test('Margô: memória responde a mesma pergunta na hora, 👎 apaga e 👍 mantém; conversa em andamento não usa a memória', () => comBase(async () => {
+  const W = await worker();
+  const kv = new Map();
+  const {chamadas, env} = envIA('A CBS é a contribuição federal que substitui o PIS e a Cofins, calculada por fora [1].');
+  env.TOKENS = {get: async k => kv.has(k) ? kv.get(k) : null, put: async (k, v) => { kv.set(k, v); }, delete: async k => { kv.delete(k); }};
+  const pedir = (corpo, rota) => W.fetch(new Request('https://x.workers.dev' + (rota || '/assistente'), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(corpo)}), env).then(r => r.json());
+  const p1 = await pedir({pergunta: 'O que é a CBS na memória?', historico: []});
+  assert.ok(p1.chave && !p1.daMemoria);
+  assert.strictEqual(chamadas.length, 1);
+  const p2 = await pedir({pergunta: 'o que é a cbs na memoria', historico: []});
+  assert.strictEqual(p2.daMemoria, true);
+  assert.strictEqual(p2.resposta, p1.resposta);
+  assert.strictEqual(chamadas.length, 1, 'a segunda vez não chama a IA');
+  // modelo Gemma sem o modo de pensar
+  assert.deepStrictEqual(chamadas[0].entrada.chat_template_kwargs, {enable_thinking: false});
+  // continuação de conversa vai sempre à IA
+  await pedir({pergunta: 'O que é a CBS na memória?', historico: [{papel: 'usuario', texto: 'E no Simples?'}, {papel: 'iva', texto: 'ok'}]});
+  assert.strictEqual(chamadas.length, 2);
+  assert.deepStrictEqual(await pedir({chave: p1.chave, util: true}, '/assistente/avaliar'), {ok: true});
+  assert.strictEqual(JSON.parse(kv.get('mem:' + p1.chave)).boas, 1);
+  await pedir({chave: p1.chave, util: false}, '/assistente/avaliar');
+  assert.ok(!kv.has('mem:' + p1.chave));
+  const p3 = await pedir({pergunta: 'O que é a CBS na memória?', historico: []});
+  assert.ok(!p3.daMemoria);
+  assert.strictEqual(chamadas.length, 3);
+  const ruim = await W.fetch(new Request('https://x.workers.dev/assistente/avaliar', {method: 'POST', body: JSON.stringify({chave: '../x', util: false})}), env);
+  assert.strictEqual(ruim.status, 400);
+}));

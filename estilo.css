@@ -547,3 +547,8 @@ body.mn-gaveta-aberta #iva{display:none}
 .iva-sim-nao button{min-width:72px;min-height:38px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer;border:1.5px solid #14213d;background:#fff;color:#14213d}
 .iva-sim-nao button:first-child{background:#14213d;color:#fff}
 .iva-sim-nao button:focus-visible{outline:3px solid var(--foco);outline-offset:2px}
+.iva-aval{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12.5px;color:var(--mut)}
+.iva-aval button{background:#fff;border:1.5px solid var(--line2);border-radius:10px;min-width:38px;min-height:32px;font-size:15px;cursor:pointer}
+.iva-aval button:hover{border-color:var(--gold)}
+.iva-aval button:focus-visible{outline:2px solid var(--foco)}
+.iva-mem{background:var(--gold-soft,#f7efd6);color:var(--gold-ink,#7a5b00);border-radius:8px;padding:2px 8px;font-weight:600}

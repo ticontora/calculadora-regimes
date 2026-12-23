@@ -1,9 +1,9 @@
 {
  "versao": 4,
- "geradoEm": "2026-12-23T02:21:44.261Z",
+ "geradoEm": "2026-12-23T02:22:12.528Z",
  "porFragmento": 40,
  "fatiasTermos": 64,
- "nDocs": 28,
+ "nDocs": 1685,
  "nCurados": 28,
  "fontes": [
   {
@@ -12,9 +12,9 @@
    "nome": "Lei Complementar 214/2025 (IBS, CBS e Imposto Seletivo), texto compilado",
    "orgao": "Presidência da República (Planalto)",
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
-   "trechos": 0,
+   "trechos": 1012,
    "hash": "7fd829d6",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-23T02:22:12.528Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -24,9 +24,9 @@
    "nome": "Emenda Constitucional 132/2023 (Reforma Tributária)",
    "orgao": "Presidência da República (Planalto)",
    "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm",
-   "trechos": 0,
+   "trechos": 109,
    "hash": "5d59583f",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-23T02:22:12.528Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -36,9 +36,9 @@
    "nome": "Lei Complementar 227/2026 (Comitê Gestor do IBS e alterações da LC 214)",
    "orgao": "Presidência da República (Planalto)",
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm",
-   "trechos": 0,
+   "trechos": 460,
    "hash": "883e2019",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-23T02:22:12.528Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -48,9 +48,9 @@
    "nome": "Lei Complementar 224/2025 (acréscimo na presunção do Lucro Presumido)",
    "orgao": "Presidência da República (Planalto)",
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm",
-   "trechos": 0,
+   "trechos": 34,
    "hash": "76bdcf0c",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-23T02:22:12.528Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -60,9 +60,9 @@
    "nome": "Lei Complementar 238/2026 (limite do MEI)",
    "orgao": "Presidência da República (Planalto)",
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp238.htm",
-   "trechos": 0,
+   "trechos": 15,
    "hash": "03e9ec63",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-23T02:22:12.528Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -72,9 +72,9 @@
    "nome": "Lei Complementar 239/2026 (Lucro Presumido a partir de 2027)",
    "orgao": "Presidência da República (Planalto)",
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp239.htm",
-   "trechos": 0,
+   "trechos": 27,
    "hash": "1041471e",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-23T02:22:12.528Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -88,7 +88,7 @@
    "hash": "ada1b5ad",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:18:58.409Z",
-   "erro": null
+   "erro": "fetch failed"
   },
   {
    "id": "rfb-credito",
@@ -100,7 +100,7 @@
    "hash": "b0536812",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
-   "erro": null
+   "erro": "fetch failed"
   },
   {
    "id": "rfb-debito",
@@ -112,7 +112,7 @@
    "hash": "7e9d116a",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
-   "erro": null
+   "erro": "fetch failed"
   },
   {
    "id": "rfb-rad",
@@ -124,7 +124,7 @@
    "hash": "1a852fc7",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
-   "erro": null
+   "erro": "fetch failed"
   },
   {
    "id": "rfb-pcont",
@@ -136,7 +136,7 @@
    "hash": "08c8bc40",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
-   "erro": null
+   "erro": "fetch failed"
   }
  ]
 }

@@ -40,5 +40,5 @@ near(pr[0].total, 1800 + 8200 * .0925); assert.ok(pr[0].teste);
 near(pr[1].cbs, 8200 * .112); near(pr[1].ibs, 8.2); near(pr[3].icms, 1620); near(pr[3].ibs, 8200 * .0187);
 near(pr[7].icms, 0); near(pr[7].total, 8200 * .3);
 // Redução de 60%
-near(C.previsao(C.calcular({origem: 'SP', destino: 'SP', destinatario: 'revenda', produtos: 10000}), {reducao: .6})[7].total, 8200 * .3 * .4);
+near(C.previsao(C.calcular({origem: 'SP', destino: 'SP', destinatario: 'revenda', produtos: 10000}), {reducao: .6})[7].total, 8200 * (.105 + .187) * .4); // CBS padrão 10,5% (Res. SF 61/2026)
 console.log('ICMS previsão OK');

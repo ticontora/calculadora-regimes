@@ -1,7 +1,7 @@
 {
   "repositorio": "https://github.com/societario-cmd/calculadora-regimes-co",
-  "commit": "00c5505df60fdabdb59f0f99c8b630bf0efa27f5",
-  "sincronizado_em": "2026-11-16T13:34Z",
+  "commit": "2343958cadfd08903ecdff26ecef5eb675da85c5",
+  "sincronizado_em": "2026-12-26T10:07Z",
   "abas": [
     "obra",
     "venda",
@@ -22,6 +22,6 @@
     "icms.js",
     "gcap.js"
   ],
-  "hash_geral": "c88de81e2b6a6541",
+  "hash_geral": "c1df71afab41aa02",
   "avisos": []
 }

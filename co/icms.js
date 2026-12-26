@@ -127,7 +127,7 @@
    * CBS e IBS por fora, sobre o valor da operação sem ICMS e sem PIS/COFINS (LC 214/2025, art. 12, parágrafo 2º, e art. 13 a partir de 2027).
    * p: {cbsRef, ibsRef, reducao (0, .3, .6, 1), pisCofins (.0365 | .0925 | 0)} */
   function previsao(r, p) {
-    const cbsRef = p.cbsRef != null ? +p.cbsRef : .113, ibsRef = p.ibsRef != null ? +p.ibsRef : .187;
+    const cbsRef = p.cbsRef != null ? +p.cbsRef : .105 /* Res. SF 61/2026 */, ibsRef = p.ibsRef != null ? +p.ibsRef : .187;
     const red = Math.min(1, Math.max(0, +p.reducao || 0)), pc0 = Math.max(0, +p.pisCofins || 0);
     const icmsBase = r.total;
     const semICMS = Math.max(0, r.valorOp - r.icms - r.fcp); // valor da mercadoria sem o ICMS próprio

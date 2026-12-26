@@ -2,6 +2,8 @@
 
 Registrado pela rotina semanal (scripts/atualizar-base-reforma.mjs).
 
+- 2026-12-26: Resolução do Senado nº 61/2026 mudou (0 → 3 trechos). https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html
+- 2026-12-26: CGIBS e Receita — comunicado do adiamento mudou (0 → 8 trechos). https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria
 - 2026-12-23: LC 214/2025 mudou (0 → 1012 trechos). https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
 - 2026-12-23: EC 132/2023 mudou (0 → 109 trechos). https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
 - 2026-12-23: LC 227/2026 mudou (0 → 460 trechos). https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm

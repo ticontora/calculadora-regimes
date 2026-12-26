@@ -1,9 +1,9 @@
 {
  "versao": 4,
- "geradoEm": "2026-12-26T19:25:47.518Z",
+ "geradoEm": "2026-12-26T19:26:37.767Z",
  "porFragmento": 40,
  "fatiasTermos": 64,
- "nDocs": 1696,
+ "nDocs": 1778,
  "nCurados": 39,
  "fontes": [
   {
@@ -12,9 +12,9 @@
    "nome": "Lei Complementar 214/2025 (IBS, CBS e Imposto Seletivo), texto compilado",
    "orgao": "Presidência da República (Planalto)",
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
-   "trechos": 1012,
+   "trechos": 993,
    "hash": "7fd829d6",
-   "verificadoEm": "2026-12-23T02:22:12.528Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -26,7 +26,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm",
    "trechos": 109,
    "hash": "5d59583f",
-   "verificadoEm": "2026-12-23T02:22:12.528Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -38,7 +38,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm",
    "trechos": 460,
    "hash": "883e2019",
-   "verificadoEm": "2026-12-23T02:22:12.528Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -48,9 +48,9 @@
    "nome": "Lei Complementar 224/2025 (acréscimo na presunção do Lucro Presumido)",
    "orgao": "Presidência da República (Planalto)",
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm",
-   "trechos": 34,
+   "trechos": 33,
    "hash": "76bdcf0c",
-   "verificadoEm": "2026-12-23T02:22:12.528Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -62,7 +62,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp238.htm",
    "trechos": 15,
    "hash": "03e9ec63",
-   "verificadoEm": "2026-12-23T02:22:12.528Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -74,7 +74,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp239.htm",
    "trechos": 27,
    "hash": "1041471e",
-   "verificadoEm": "2026-12-23T02:22:12.528Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -84,9 +84,9 @@
    "nome": "Receita Federal: perguntas frequentes das APIs da Apuração Assistida da CBS",
    "orgao": "Receita Federal",
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/faq.html",
-   "trechos": 0,
+   "trechos": 13,
    "hash": "ada1b5ad",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:18:58.409Z",
    "erro": null
   },
@@ -96,9 +96,9 @@
    "nome": "Receita Federal: API de consulta de créditos de CBS",
    "orgao": "Receita Federal",
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/credito.html",
-   "trechos": 0,
+   "trechos": 21,
    "hash": "b0536812",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -108,9 +108,9 @@
    "nome": "Receita Federal: API de consulta de débitos de CBS",
    "orgao": "Receita Federal",
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/debito.html",
-   "trechos": 0,
+   "trechos": 19,
    "hash": "7e9d116a",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -120,9 +120,9 @@
    "nome": "Receita Federal: geração de DARF RAD",
    "orgao": "Receita Federal",
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/gerar-darf-ad.html",
-   "trechos": 0,
+   "trechos": 19,
    "hash": "1a852fc7",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -132,9 +132,9 @@
    "nome": "Receita Federal: geração de DARF PCONT",
    "orgao": "Receita Federal",
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/gerar-darf-contrib.html",
-   "trechos": 0,
+   "trechos": 19,
    "hash": "08c8bc40",
-   "verificadoEm": "2026-12-23T02:20:35.697Z",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -144,10 +144,10 @@
    "nome": "Resolução do Senado Federal nº 61/2026: alíquota de referência da CBS de 2027",
    "orgao": "Senado Federal",
    "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
-   "trechos": 0,
-   "hash": null,
-   "verificadoEm": null,
-   "alteradoEm": null,
+   "trechos": 3,
+   "hash": "c4b4e8f3",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "alteradoEm": "2026-12-26T19:26:37.767Z",
    "erro": null
   },
   {
@@ -156,10 +156,10 @@
    "nome": "Comunicado conjunto CGIBS/Receita sobre o adiamento da cobrança para 1º/3/2027",
    "orgao": "Comitê Gestor do IBS",
    "url": "https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria",
-   "trechos": 0,
-   "hash": null,
-   "verificadoEm": null,
-   "alteradoEm": null,
+   "trechos": 8,
+   "hash": "cba52be1",
+   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "alteradoEm": "2026-12-26T19:26:37.767Z",
    "erro": null
   }
  ]

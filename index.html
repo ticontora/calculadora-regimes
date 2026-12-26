@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2215%22 fill=%22%2314213D%22/><rect x=%2212%22 y=%2232%22 width=%2210%22 height=%2220%22 rx=%223%22 fill=%22%23E9DDB8%22/><rect x=%2227%22 y=%2218%22 width=%2210%22 height=%2234%22 rx=%223%22 fill=%22%23C9A227%22/><rect x=%2242%22 y=%2226%22 width=%2210%22 height=%2226%22 rx=%223%22 fill=%22%23E9DDB8%22/></svg>">
 <title>Calculadora de Regimes Tributários</title>
-<link rel="stylesheet" href="estilo.css?v=2026-12-23.8">
-<link rel="stylesheet" href="legal.css?v=2026-12-23.8">
-<link rel="stylesheet" href="ferramentas.css?v=2026-12-23.8">
-<link rel="stylesheet" href="menu.css?v=2026-12-23.8">
+<link rel="stylesheet" href="estilo.css?v=2026-12-26.1">
+<link rel="stylesheet" href="legal.css?v=2026-12-26.1">
+<link rel="stylesheet" href="ferramentas.css?v=2026-12-26.1">
+<link rel="stylesheet" href="menu.css?v=2026-12-26.1">
 <link rel="stylesheet" href="co/co.css?v=00c5505">
-<meta name="versao-site" content="2026-12-23.8">
+<meta name="versao-site" content="2026-12-26.1">
 <!-- CSP: proxies em Cloudflare Workers (*.workers.dev) já liberados em connect-src; se usar domínio próprio para o servidor da Receita (worker/apuracao-rfb.mjs), acrescente-o aqui -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdnjs.cloudflare.com; connect-src 'self' https://brasilapi.com.br https://publica.cnpj.ws https://cdnjs.cloudflare.com https://*.workers.dev; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="inicio.js?v=2026-12-23.8"></script>
-<script src="dados/privacidade-config.js?v=2026-12-23.8"></script>
-<script src="dados/privacidade.js?v=2026-12-23.8"></script>
+<script src="inicio.js?v=2026-12-26.1"></script>
+<script src="dados/privacidade-config.js?v=2026-12-26.1"></script>
+<script src="dados/privacidade.js?v=2026-12-26.1"></script>
 </head>
 <body>
 <section id="intro" class="intro" aria-labelledby="intro-title">
@@ -57,6 +57,19 @@
 </header>
 
 <section class="wrap escolha" id="escolha" aria-labelledby="t-escolha" hidden>
+  <aside class="novidades" id="novidades" aria-labelledby="t-novidades">
+    <div class="nov-topo"><span class="nov-selo">Atualizado em 26/12/2026</span><h2 id="t-novidades">Reforma Tributária: o que mudou em dezembro</h2></div>
+    <ul class="nov-lista">
+      <li><b>Cobrança adiada para 1º de março de 2027.</b> O STF homologou em 21/12 o acordo que adia a cobrança da CBS, do IBS novo e do Imposto Seletivo. Janeiro e fevereiro de 2027 seguem as regras de 2026 (PIS, Cofins, ICMS e ISS normais), mas as notas continuam com o destaque de CBS e IBS.</li>
+      <li><b>CBS de 2027: 10,5% de referência, 10,4% na cobrança.</b> Resolução do Senado nº 61/2026, abaixo dos 11,3% do TCU. Somando o IBS de 0,1%, o total em 2027 é 10,5%. As calculadoras já usam esse valor.</li>
+      <li><b>Novas regras operacionais.</b> Regulamentos da CBS e do IBS revisados (Decreto 13.194 e Resolução CGIBS 23), recolhimento transitório de jan. a out. de 2027 (Ato Conjunto 15), créditos na incorporação imobiliária (Ato Conjunto 20) e crédito presumido no frete de autônomos (4,48% de CBS).</li>
+    </ul>
+    <div class="nov-acoes">
+      <button type="button" class="btn-primario nov-margo" data-pergunta="O que mudou na reforma tributária em dezembro de 2026?">Perguntar à Margô sobre as novidades</button>
+      <button type="button" class="btn-sec nov-margo" data-pergunta="Como fica o cálculo da CBS e do IBS em 2027 com o adiamento para março?">Como fica o cálculo em 2027?</button>
+    </div>
+    <p class="nov-nota">Ponto de atenção: o adiamento ainda será julgado no plenário do STF, sem data; até lá vale a decisão. Fontes: Resolução do Senado nº 61/2026, acordo homologado pelo STF em 21/12/2026 e comunicado conjunto Receita/CGIBS de 23/12/2026.</p>
+  </aside>
   <h2 id="t-escolha">O que você quer calcular?</h2>
   <div class="escolha-cards">
     <button type="button" class="escolha-card" data-modo="regimes">
@@ -263,14 +276,14 @@
       <div class="grade2">
         <div>
           <label for="refcbs">CBS de referência</label>
-          <div class="campo-pct"><input id="refcbs" type="number" min="0" max="30" step="0.01" value="11.3"><span class="sufixo" aria-hidden="true">%</span></div>
+          <div class="campo-pct"><input id="refcbs" type="number" min="0" max="30" step="0.01" value="10.5"><span class="sufixo" aria-hidden="true">%</span></div>
         </div>
         <div>
           <label for="refibs">IBS de referência</label>
           <div class="campo-pct"><input id="refibs" type="number" min="0" max="40" step="0.01" value="18.7"><span class="sufixo" aria-hidden="true">%</span></div>
         </div>
       </div>
-      <p class="hint">CBS: 11,3%, calculada pelo TCU em 28/10/2026; o Senado fixa a definitiva até 15/12/2026. IBS: 18,7%, estimativa do Comitê Gestor (Resolução CGIBS nº 14/2026). Em 2027–2028 a CBS é a referência menos 0,1 ponto e o IBS é 0,1%.</p>
+      <p class="hint">CBS: 10,5%, fixada pela Resolução do Senado nº 61/2026 para 2027 (cobrada a 10,4% em 2027 e 2028; o TCU calculara 11,3%). Cobrança a partir de 1º/3/2027. IBS: 18,7%, estimativa do Comitê Gestor (Resolução CGIBS nº 14/2026). Em 2027–2028 a CBS é a referência menos 0,1 ponto e o IBS é 0,1%.</p>
     </details>
   </section>
 
@@ -506,10 +519,10 @@
     </div>
     <details class="saiba"><summary>Alíquotas de referência da reforma</summary>
       <div class="grade2">
-        <div><label for="im-refcbs">CBS de referência</label><div class="campo-pct"><input id="im-refcbs" type="number" min="0" max="30" step="0.01" value="11.3"><span class="sufixo" aria-hidden="true">%</span></div></div>
+        <div><label for="im-refcbs">CBS de referência</label><div class="campo-pct"><input id="im-refcbs" type="number" min="0" max="30" step="0.01" value="10.5"><span class="sufixo" aria-hidden="true">%</span></div></div>
         <div><label for="im-refibs">IBS de referência</label><div class="campo-pct"><input id="im-refibs" type="number" min="0" max="40" step="0.01" value="18.7"><span class="sufixo" aria-hidden="true">%</span></div></div>
       </div>
-      <p class="hint">CBS: 11,3%, calculada pelo TCU em 28/10/2026; o Senado fixa a definitiva até 15/12/2026. IBS: 18,7%, estimativa do Comitê Gestor (Resolução CGIBS nº 14/2026).</p>
+      <p class="hint">CBS: 10,5%, fixada pela Resolução do Senado nº 61/2026 para 2027 (cobrada a 10,4% em 2027 e 2028; o TCU calculara 11,3%). Cobrança a partir de 1º/3/2027. IBS: 18,7%, estimativa do Comitê Gestor (Resolução CGIBS nº 14/2026).</p>
       <p class="hint"><label for="im-corrsocial" class="check"><input id="im-corrsocial" type="checkbox" checked> Corrigir o redutor social pelo IPCA (LC 214/2025, art. 259, § 3º, e art. 260, parágrafo único)</label></p>
       <p class="hint">Desmarque só para conferir com calculadoras que usam o valor nominal (R$ 100 mil, R$ 30 mil e R$ 600). Sem a correção, a CBS/IBS sai um pouco maior.</p>
     </details>
@@ -736,7 +749,7 @@
     <div class="grupo">
       <h3>Alíquotas de referência</h3>
       <div class="linha2">
-        <div><label for="o-cbsRef">CBS de referência (%)</label><input id="o-cbsRef" type="number" min="0" max="30" step="0.01" value="11.3"></div>
+        <div><label for="o-cbsRef">CBS de referência (%)</label><input id="o-cbsRef" type="number" min="0" max="30" step="0.01" value="10.5"></div>
         <div><label for="o-ibsRef">IBS de referência (%)</label><input id="o-ibsRef" type="number" min="0" max="30" step="0.01" value="18.7"></div>
       </div>
     </div>
@@ -788,7 +801,7 @@
         <div><label for="v-socios">Sócios da PJ</label><input id="v-socios" type="number" min="1" step="1" value="1"></div>
       </div>
       <div class="linha2">
-        <div><label for="v-cbs">CBS de referência (%)</label><input id="v-cbs" type="number" min="0" max="30" step="0.01" value="11.3"></div>
+        <div><label for="v-cbs">CBS de referência (%)</label><input id="v-cbs" type="number" min="0" max="30" step="0.01" value="10.5"></div>
         <div><label for="v-ibs">IBS de referência (%)</label><input id="v-ibs" type="number" min="0" max="30" step="0.01" value="18.7"></div>
       </div>
       <label for="v-class">Na PJ, o imóvel está</label>
@@ -1105,14 +1118,14 @@
     <div class="grupo">
       <h3>Previsão com a reforma (2026–2033)</h3>
       <div class="linha2">
-        <div><label for="m-cbs">CBS de referência (%)</label><input id="m-cbs" type="number" min="0" max="30" step="0.01" value="11.3"></div>
+        <div><label for="m-cbs">CBS de referência (%)</label><input id="m-cbs" type="number" min="0" max="30" step="0.01" value="10.5"></div>
         <div><label for="m-ibs">IBS de referência (%)</label><input id="m-ibs" type="number" min="0" max="40" step="0.01" value="18.7"></div>
       </div>
       <div class="linha2">
         <div><label for="m-redr">Redução de CBS/IBS do produto</label><select id="m-redr"><option value="0">Sem redução</option><option value="0.3">30%</option><option value="0.6">60% (alimentos, saúde, insumos agro etc.)</option><option value="1">100% (cesta básica, alíquota zero)</option></select></div>
         <div><label for="m-pc">PIS/COFINS em 2026</label><select id="m-pc"><option value="0.0925">Não cumulativo (Lucro Real) 9,25%</option><option value="0.0365">Cumulativo (Presumido) 3,65%</option><option value="0">Simples ou sem PIS/COFINS</option></select></div>
       </div>
-      <div class="dica">CBS 11,3%: cálculo do TCU para 2027, ainda sem a resolução do Senado. IBS 18,7%: referência metodológica do Comitê Gestor. Ajuste quando sair o número oficial.</div>
+      <div class="dica">CBS 10,5%: Resolução do Senado nº 61/2026, para 2027 (cobrança a partir de 1º/3/2027). IBS 18,7%: referência metodológica do Comitê Gestor. Ajuste quando sair o número oficial.</div>
     </div>
   </form>
   <section>
@@ -1146,30 +1159,30 @@
 </footer>
 </div>
 
-<script src="intro.js?v=2026-12-23.8"></script>
+<script src="intro.js?v=2026-12-26.1"></script>
 <script src="lib/jspdf.umd.min.js"></script>
-<script src="cnae.js?v=2026-12-23.8"></script>
-<script src="motor/parametros.js?v=2026-12-23.8"></script>
-<script src="motor/simples.js?v=2026-12-23.8"></script>
-<script src="motor/renda-pf.js?v=2026-12-23.8"></script>
-<script src="motor/regimes.js?v=2026-12-23.8"></script>
-<script src="motor/insights.js?v=2026-12-23.8"></script>
-<script src="motor/ganho-capital.js?v=2026-12-23.8"></script>
-<script src="motor/ipca.js?v=2026-12-23.8"></script>
-<script src="motor/imobiliario.js?v=2026-12-23.8"></script>
-<script src="motor/trabalhista.js?v=2026-12-23.8"></script>
-<script src="motor/empresa.js?v=2026-12-23.8"></script>
-<script src="motor/financas.js?v=2026-12-23.8"></script>
-<script src="dados/armazenamento.js?v=2026-12-23.8"></script>
-<script src="pdf-base.js?v=2026-12-23.8"></script>
-<script src="calculadora.js?v=2026-12-23.8"></script>
-<script src="imobiliario-ui.js?v=2026-12-23.8"></script>
-<script src="motor/apuracao.js?v=2026-12-23.8"></script>
-<script src="motor/apuracao-rfb.js?v=2026-12-23.8"></script>
-<script src="apuracao-rfb-ui.js?v=2026-12-23.8"></script>
-<script src="apuracao-ui.js?v=2026-12-23.8"></script>
-<script src="assistente-ui.js?v=2026-12-23.8"></script>
-<script src="ferramentas.js?v=2026-12-23.8"></script>
+<script src="cnae.js?v=2026-12-26.1"></script>
+<script src="motor/parametros.js?v=2026-12-26.1"></script>
+<script src="motor/simples.js?v=2026-12-26.1"></script>
+<script src="motor/renda-pf.js?v=2026-12-26.1"></script>
+<script src="motor/regimes.js?v=2026-12-26.1"></script>
+<script src="motor/insights.js?v=2026-12-26.1"></script>
+<script src="motor/ganho-capital.js?v=2026-12-26.1"></script>
+<script src="motor/ipca.js?v=2026-12-26.1"></script>
+<script src="motor/imobiliario.js?v=2026-12-26.1"></script>
+<script src="motor/trabalhista.js?v=2026-12-26.1"></script>
+<script src="motor/empresa.js?v=2026-12-26.1"></script>
+<script src="motor/financas.js?v=2026-12-26.1"></script>
+<script src="dados/armazenamento.js?v=2026-12-26.1"></script>
+<script src="pdf-base.js?v=2026-12-26.1"></script>
+<script src="calculadora.js?v=2026-12-26.1"></script>
+<script src="imobiliario-ui.js?v=2026-12-26.1"></script>
+<script src="motor/apuracao.js?v=2026-12-26.1"></script>
+<script src="motor/apuracao-rfb.js?v=2026-12-26.1"></script>
+<script src="apuracao-rfb-ui.js?v=2026-12-26.1"></script>
+<script src="apuracao-ui.js?v=2026-12-26.1"></script>
+<script src="assistente-ui.js?v=2026-12-26.1"></script>
+<script src="ferramentas.js?v=2026-12-26.1"></script>
 <!-- CO-SCRIPTS:INICIO -->
 <script src="co/motor.js?v=00c5505"></script>
 <script src="co/cnae.js?v=00c5505"></script>
@@ -1183,6 +1196,6 @@
 <script src="co/gcap.js?v=00c5505"></script>
 <script src="co/co-ui.js?v=00c5505"></script>
 <!-- CO-SCRIPTS:FIM -->
-<script src="menu.js?v=2026-12-23.8"></script>
+<script src="menu.js?v=2026-12-26.1"></script>
 </body>
 </html>

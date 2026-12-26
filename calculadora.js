@@ -368,6 +368,7 @@ let categoria = 'todos';
 function faseDoAno(ano, ref){
   const a = Motor.regimes.aliquotasCbsIbs(ano, ref);
   if (ano === 2026) return 'Ano de teste: CBS 0,9% e IBS 0,1% compensados com PIS/COFINS. Regras atuais.';
+  if (ano === 2027) return 'Cobrança da CBS a partir de 1º/3/2027 (adiamento homologado pelo STF): janeiro e fevereiro seguem as regras de 2026. Depois, PIS/COFINS extintos, CBS de ' + fmtPct(a.cbs) + ' e IBS de 0,1%. A projeção trata 2027 como ano cheio na regra nova.';
   if (ano <= 2028) return 'PIS/COFINS extintos. CBS de ' + fmtPct(a.cbs) + ' e IBS de 0,1%. ICMS e ISS cheios.';
   if (ano <= 2032) return 'ICMS e ISS a ' + Math.round((1 - P.TRANSICAO_ICMS_ISS[ano]) * 100) + '% da alíquota. IBS de ' + fmtPct(a.ibs) + '.';
   return 'Sistema novo completo: ICMS e ISS extintos. CBS de ' + fmtPct(a.cbs) + ' e IBS de ' + fmtPct(a.ibs) + '.';

@@ -25,7 +25,7 @@
     timerOcioso = setTimeout(() => { if (aberto && !enviando) { perguntandoPresenca = true; desenhar(); } }, OCIOSO_MS());
   }
 
-  const SUGESTOES = ['O que muda em 2027 com a CBS?', 'Como calcular CBS e IBS de uma venda de R$ 1.000?', 'Como funciona o crédito se o fornecedor não pagar?', 'Qual a redução no aluguel de imóveis?'];
+  const SUGESTOES = ['O que mudou com o adiamento da cobrança para março de 2027?', 'O que muda em 2027 com a CBS?', 'Como calcular CBS e IBS de uma venda de R$ 1.000?', 'Como funciona o crédito se o fornecedor não pagar?', 'Qual a redução no aluguel de imóveis?'];
 
   // Desenho original da Margô: cabelo cacheado com presilha dourada, óculos redondos, blazer azul
   // ids únicos por cópia: o botão some (display:none) com o chat aberto e levaria junto os gradientes do cabeçalho
@@ -181,5 +181,11 @@
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', montar); else montar();
+  // botões "Perguntar à Margô" espalhados pela página (ex.: quadro de novidades)
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.nov-margo[data-pergunta]');
+    if (!b) return;
+    abrir(); perguntar(b.dataset.pergunta);
+  });
   window.AssistenteUI = {abrir, fechar, perguntar, montar: el => { if (el) el.innerHTML = '<section class="card"><p>A Margô abriu no canto da tela. Se fechar, é só clicar nela de novo.</p></section>'; abrir(); }};
 })();

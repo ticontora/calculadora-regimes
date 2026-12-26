@@ -157,13 +157,19 @@
   /* ---------- CBS e IBS ---------- */
 
   // Alíquotas de referência (editáveis na tela).
-  // CBS 11,3%: cálculo do TCU de 28/10/2026; o Senado fixa a definitiva até 15/12/2026. PREMISSA.
+  // CBS 10,5%: Resolução do Senado nº 61/2026 (DOU 11/12/2026), referência de 2027; o TCU calculara 11,3%.
+  //   PREMISSA: mantida nos anos seguintes até o Senado fixar a de cada ano.
   // IBS 18,7%: estimativa do CGIBS, Resolução CGIBS nº 14/2026 (31/7/2026). PREMISSA.
-  const REFERENCIA_CBS_IBS = {cbs: 0.113, ibs: 0.187};
+  const REFERENCIA_CBS_IBS = {cbs: 0.105, ibs: 0.187};
+  // Adiamento homologado pelo STF em 21/12/2026: cobrança da CBS, do IBS novo e do IS só a partir de 1º/3/2027;
+  // janeiro e fevereiro de 2027 seguem as regras de 2026. A projeção anual trata 2027 como ano cheio (ver AVISO_2027).
+  const INICIO_COBRANCA_CBS = '2027-03-01';
+  const AVISO_2027 = 'Cobrança da CBS e do IBS adiada para 1º/3/2027 (STF, 21/12/2026): em janeiro e fevereiro de 2027 valem as regras de 2026 (PIS/COFINS, ICMS e ISS). A projeção anual de 2027 considera o ano cheio na regra nova.';
 
   // Cronograma. Fonte: EC 132/2023, ADCT, arts. 125 a 129; LC 214/2025, arts. 343 a 348.
   // 2026: CBS 0,9% e IBS 0,1% de teste, compensados com PIS/COFINS (custo zero se cumpridas as obrigações acessórias).
-  // 2027–2028: CBS = referência − 0,1 p.p.; IBS 0,1% (0,05% estadual + 0,05% municipal); PIS/COFINS extintos.
+  // 2027–2028: CBS = referência − 0,1 p.p. (10,4% em 2027); IBS 0,1% (0,05% estadual + 0,05% municipal); PIS/COFINS extintos.
+  //   Cobrança a partir de 1º/3/2027 (adiamento homologado pelo STF em 21/12/2026).
   // 2029–2032: IBS = 10%, 20%, 30% e 40% da referência. PREMISSA: proporção linear da referência.
   // 2033: alíquotas cheias; ICMS e ISS extintos.
   const CRONOGRAMA_CBS_IBS = {
@@ -255,7 +261,7 @@
     ANOS, LIMITE_SIMPLES, SUBLIMITE, SIMPLES_FAIXAS, AJUSTE_NOMINAL_6A_2027_2028, PARTILHA_2026,
     IBS_NO_DAS_2027_2028, CBS_6A_FAIXA_2027_2028, TRANSICAO_ICMS_ISS, TETO_ISS_DAS, FATOR_R_MINIMO,
     IRPJ, CSLL, PIS_COFINS_CUMULATIVO, PIS_COFINS_NAO_CUMULATIVO, CPP, LC224, acrescimoPresuncao, RET, ATIVIDADES,
-    REFERENCIA_CBS_IBS, CRONOGRAMA_CBS_IBS, INICIO_OPCAO_FORA_DAS,
+    REFERENCIA_CBS_IBS, CRONOGRAMA_CBS_IBS, INICIO_OPCAO_FORA_DAS, INICIO_COBRANCA_CBS, AVISO_2027,
     IRPF_MENSAL, REDUCAO_MENSAL, IRPF_ANUAL, REDUCAO_ANUAL, DESCONTO_SIMPLIFICADO_MENSAL, DEDUCAO_DEPENDENTE_MENSAL,
     INSS_PRO_LABORE, RETENCAO_DIVIDENDOS, IRPFM, LIMITE_CARGA_PJ_PF,
     REDUCAO_ART18, FATORES_REDUCAO, ALIQUOTAS_GANHO_CAPITAL, CATEGORIAS, IMOBILIARIO

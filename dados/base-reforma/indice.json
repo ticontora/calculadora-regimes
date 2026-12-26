@@ -1,10 +1,10 @@
 {
  "versao": 4,
- "geradoEm": "2026-12-23T03:14:17.814Z",
+ "geradoEm": "2026-12-26T19:25:47.518Z",
  "porFragmento": 40,
  "fatiasTermos": 64,
- "nDocs": 1693,
- "nCurados": 36,
+ "nDocs": 1696,
+ "nCurados": 39,
  "fontes": [
   {
    "id": "lc214",
@@ -136,6 +136,30 @@
    "hash": "08c8bc40",
    "verificadoEm": "2026-12-23T02:20:35.697Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
+   "erro": null
+  },
+  {
+   "id": "res-sf-61-2026",
+   "sigla": "Resolução do Senado nº 61/2026",
+   "nome": "Resolução do Senado Federal nº 61/2026: alíquota de referência da CBS de 2027",
+   "orgao": "Senado Federal",
+   "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
+   "trechos": 0,
+   "hash": null,
+   "verificadoEm": null,
+   "alteradoEm": null,
+   "erro": null
+  },
+  {
+   "id": "cgibs-adiamento",
+   "sigla": "CGIBS e Receita — comunicado do adiamento",
+   "nome": "Comunicado conjunto CGIBS/Receita sobre o adiamento da cobrança para 1º/3/2027",
+   "orgao": "Comitê Gestor do IBS",
+   "url": "https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria",
+   "trechos": 0,
+   "hash": null,
+   "verificadoEm": null,
+   "alteradoEm": null,
    "erro": null
   }
  ]

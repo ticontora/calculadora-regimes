@@ -23,7 +23,7 @@
   const REDUCOES = [['0', 'Sem redução'], ['0.3', '30% (profissões regulamentadas)'], ['0.4', '40% (hotelaria, parques)'], ['0.5', '50% (imóveis)'], ['0.6', '60% (saúde, educação, alimentos)'], ['0.7', '70% (locação)'], ['1', '100% (alíquota zero)']];
   const ref = v => ({cbs: v.refCbs, ibs: v.refIbs});
   const CAMPOS_REF = [
-    {id: 'refCbs', r: 'CBS de referência', t: 'pct', p: 0.113, d: 'TCU, 28/10/2026; o Senado fixa até 15/12/2026'},
+    {id: 'refCbs', r: 'CBS de referência', t: 'pct', p: 0.105, d: 'Resolução do Senado nº 61/2026 (2027); cobrança a partir de 1º/3/2027'},
     {id: 'refIbs', r: 'IBS de referência', t: 'pct', p: 0.187, d: 'Resolução CGIBS nº 14/2026'}
   ];
 

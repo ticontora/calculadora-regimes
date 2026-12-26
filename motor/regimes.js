@@ -101,7 +101,7 @@
       return {baseVenda, debito, credito, cbs, ibs};
     }
 
-    const out = {ano, meses, aliquotasCbsIbs: ali, regimes: {}, avisos: []};
+    const out = {ano, meses, aliquotasCbsIbs: ali, regimes: {}, avisos: ano === 2027 && P.AVISO_2027 ? [P.AVISO_2027] : []};
 
     /* ----- Simples Nacional ----- */
     let tabela = cfg.tabela;

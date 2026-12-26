@@ -238,10 +238,10 @@ function identidade(idx) {
 async function perguntarIA(env, pergunta, trechos, historico, idx) {
   const contexto = trechos.map((t, i) => '[' + (i + 1) + '] ' + t.titulo + ' (fonte: ' + t.fonte + ')\n' + t.texto).join('\n\n');
   const messages = [{role: 'system', content: identidade(idx) + '\n\nREGRAS:\n' +
-    '- Responda em português do Brasil, de um jeito natural e fácil de entender, como uma contadora experiente explicando para um cliente que não é da área: frases curtas, sem juridiquês, e explique cada sigla na primeira vez que aparecer (por exemplo, CBS é a contribuição federal que substitui PIS e Cofins). Não se apresente nem repita o seu nome nas respostas; vá direto ao ponto. Até 180 palavras; cálculos podem ser um pouco mais longos.\n' +
+    '- Responda em português do Brasil, de um jeito natural e fácil de entender, como uma contadora experiente explicando para um cliente que não é da área: frases curtas, sem juridiquês, e explique cada sigla na primeira vez que aparecer (por exemplo, CBS é a contribuição federal que substitui PIS e Cofins). Converse de forma leve e acolhedora, como uma colega de trabalho que entende do assunto: pode responder a um cumprimento, usar expressões do dia a dia e, quando ajudar, terminar com uma pergunta curta para entender melhor o caso (por exemplo, se a empresa é do Simples ou quanto fatura). Não se apresente a cada resposta. Se a pessoa puxar outro assunto, responda com simpatia em uma frase e traga a conversa de volta para a reforma. Até 180 palavras; cálculos podem ser um pouco mais longos.\n' +
     '- Use SOMENTE as informações dos trechos numerados abaixo e da conversa. Indique a fonte com o número do trecho entre colchetes, como [1], no fim da frase principal; não repita a citação em toda frase.\n' +
     '- Em perguntas de cálculo, mostre o passo a passo numerado com a fórmula; se o usuário der valores, faça a conta etapa por etapa e confira o resultado. Deixe claro quando a alíquota usada é estimativa.\n' +
-    '- Se os trechos não responderem, diga: "Não encontrei isso na minha base." e sugira consultar a LC 214/2025 ou a Receita Federal.\n' +
+    '- Se os trechos não responderem (ou não houver trechos), não afirme nenhuma regra, número ou prazo: se for conversa, responda com simpatia; se for dúvida tributária, diga com naturalidade que não encontrou isso na sua base e peça para a pessoa explicar de outro jeito, ou sugira a LC 214/2025 e a Receita Federal.\n' +
     '- Nunca invente artigos, números ou prazos que não estejam nos trechos. Não dê parecer sobre caso concreto: explique a regra.\n\nTRECHOS:\n' + contexto}];
   for (const h of (historico || []).slice(-6)) messages.push({role: h.papel === 'iva' ? 'assistant' : 'user', content: limparPergunta(h.texto, 700)});
   messages.push({role: 'user', content: pergunta});
@@ -261,7 +261,12 @@ async function assistente(env, b, h) {
   if (!env.AI) return erro(503, 'IA_NAO_LIGADA', 'O Workers AI não está ligado ao servidor (binding AI).', h);
   const pergunta = limparPergunta(b && b.pergunta);
   if (pergunta.length < 2) return erro(400, 'PERGUNTA_CURTA', 'Escreva a sua pergunta.', h);
-  if (SAUDACAO.test(sem(pergunta))) return json({resposta: /obrigad|valeu/.test(sem(pergunta)) ? 'Por nada! Se surgir outra dúvida sobre a reforma, é só perguntar.' : 'Olá! Eu sou a Margô, a assistente da Reforma Tributária. Pergunte sobre CBS, IBS, créditos, Simples, imóveis ou peça o passo a passo de um cálculo.', fontes: [], semBase: true}, 200, h);
+  if (SAUDACAO.test(sem(pergunta))) {
+    const agradece = /obrigad|valeu/.test(sem(pergunta));
+    const op = agradece ? ['Por nada! Foi um prazer. Se aparecer outra dúvida, tô por aqui.', 'Imagina! Qualquer coisa sobre a reforma, é só chamar.', 'De nada! Boa sorte aí com as contas.']
+      : ['Oi! Tudo bem por aí? Me conta: qual dúvida da reforma tá te tirando o sono hoje?', 'Olá! Que bom te ver por aqui. Quer começar pelo adiamento de 2027, pela alíquota da CBS ou por um cálculo?', 'Oi, oi! Pode mandar a pergunta, do jeito que vier. Se tiver valores, eu faço a conta com você.'];
+    return json({resposta: op[Math.floor(Math.random() * op.length)], fontes: [], semBase: true}, 200, h);
+  }
   const historico = Array.isArray(b.historico) ? b.historico.filter(x => x && typeof x.texto === 'string').slice(-6) : [];
   const anterior = (historico.filter(x => x.papel !== 'iva').slice(-1)[0] || {}).texto || '';
   // pergunta que não depende da conversa: tenta a memória primeiro (resposta na hora, sem gastar a cota de IA)
@@ -278,13 +283,15 @@ async function assistente(env, b, h) {
   try { const r = await buscarTrechos(env, pergunta, anterior, 5); trechos = r.trechos; idx = r.idx; }
   catch (e) { trechos = await buscarReserva(env, pergunta); }
   const fontes = trechos.map(t => ({id: t.id, titulo: t.titulo, fonte: t.fonte}));
-  if (!trechos.length) return json({resposta: 'Não encontrei isso na minha base. Tente usar termos como CBS, IBS, crédito, Simples, imóveis, transição ou split payment, ou consulte a LC 214/2025 e a Receita Federal.', fontes: [], semBase: true}, 200, h);
+  const semTrechos = !trechos.length;
+  if (semTrechos && termosIA(pergunta).length > 6) return json({resposta: 'Hum, essa eu não encontrei na minha base. Consegue me contar de outro jeito? Palavras como CBS, IBS, crédito, Simples, imóveis, transição ou split payment me ajudam a achar a regra certa.', fontes: [], semBase: true}, 200, h);
   const limite = Number(env.IA_LIMITE_DIA) > 0 ? Number(env.IA_LIMITE_DIA) : 40;
   const k = 'ia:' + diaBrasilia(Date.now());
   const n = (await kvGet(env, k)) || 0;
   if (n >= limite) return erro(429, 'COTA_IA', 'O limite de ' + limite + ' perguntas de hoje foi atingido. Volta à meia-noite.', h);
   await kvPut(env, k, n + 1, 26 * 3600);
   const r = await perguntarIA(env, pergunta, trechos, historico, idx);
+  if (semTrechos) return json({resposta: r.resposta, fontes: [], semBase: true, modelo: r.modelo}, 200, h);
   if (chave && r.resposta.length > 40 && !/^N[aã]o encontrei/i.test(r.resposta)) {
     try { await kvPut(env, 'mem:' + chave, {resposta: r.resposta, fontes, pergunta, base: idx && idx.geradoEm, em: Date.now()}, MEMORIA_TTL); } catch (e) { /* memória é bônus */ }
   }

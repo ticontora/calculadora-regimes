@@ -86,7 +86,7 @@ test('serviços na 6ª faixa do Simples pagam ISS fora do DAS', () => {
 });
 
 test('período anual = 12 × mensal (exceto ajustes anuais)', () => {
-  const e = {receita: 50000, atividade: 'servicos', folha: 8000, margem: 0.25, compras: 0, iss: 0.05, ano: 2027, referencia: ref, comprador: 'pj_real'};
+  const e = {receita: 50000, atividade: 'servicos', folha: 8000, margem: 0.25, compras: 0, iss: 0.05, ano: 2028, referencia: ref, comprador: 'pj_real'};
   const m = M.calcular(Object.assign({}, e, {meses: 1}));
   const a = M.calcular(Object.assign({}, e, {meses: 12}));
   for (const k of M.ORDEM) {
@@ -106,11 +106,34 @@ test('memória: a soma das linhas de tributo é o total de cada regime', () => {
 });
 
 test('trimestral: 3 × mensal e adicional de IRPJ acima de R$ 60 mil no trimestre', () => {
-  const e = {receita: 400000, atividade: 'comercio', folha: 0, margem: 0.1, compras: 0, icms: 0, ano: 2027, referencia: ref};
+  const e = {receita: 400000, atividade: 'comercio', folha: 0, margem: 0.1, compras: 0, icms: 0, ano: 2028, referencia: ref};
   const m = M.calcular(Object.assign({}, e, {meses: 1})).regimes.presumido;
   const t = M.calcular(Object.assign({}, e, {meses: 3})).regimes.presumido;
   assert.ok(perto(t.total, 3 * m.total, 1e-6));
   const baseTri = t.memoria.find(l => l.etapa === 'IRPJ 15%').valor / 0.15;
   const adicional = t.memoria.find(l => l.etapa === 'IRPJ adicional 10%').valor;
   assert.ok(perto(adicional, 0.10 * (baseTri - 60000), 1e-6));
+});
+
+test('2027: jan.–fev. com as regras de 2026 (cobrança adiada para 1º/3/2027) e mar.–dez. com CBS/IBS', () => {
+  const e = {receita: 120000, atividade: 'comercio', folha: 15000, margem: 0.15, compras: 0.5, icms: 0.18, ano: 2027, referencia: ref, comprador: 'pj_real'};
+  const ano = M.calcular(Object.assign({}, e, {meses: 12}));
+  const a = M.calcular(Object.assign({}, e, {meses: 2, _parte: 'jan-fev'}));
+  const b = M.calcular(Object.assign({}, e, {meses: 10, _parte: 'mar-dez'}));
+  const cods = r => r.tributos.map(t => t.codigo);
+  // jan.–fev.: PIS/COFINS e sem CBS; mar.–dez.: CBS e sem PIS/COFINS
+  assert.ok(cods(a.regimes.presumido).some(c => /PIS|COFINS/.test(c)) && !cods(a.regimes.presumido).includes('CBS'));
+  assert.ok(cods(b.regimes.presumido).includes('CBS') && !cods(b.regimes.presumido).some(c => /PIS|COFINS/.test(c)));
+  for (const k of M.ORDEM) {
+    if (!ano.regimes[k].elegivel) continue;
+    const parteA = k === 'simplesFora' && !a.regimes[k].elegivel ? a.regimes.simples : a.regimes[k];
+    assert.ok(perto(ano.regimes[k].total, parteA.total + b.regimes[k].total, 1e-6), k);
+    const soma = ano.regimes[k].memoria.filter(l => l.codigo).reduce((s, l) => s + l.valor, 0);
+    assert.ok(perto(soma, ano.regimes[k].total, 1e-6), 'memória ' + k);
+  }
+  assert.ok(ano.regimes.simplesFora.elegivel, 'Híbrido continua disponível em 2027');
+  assert.ok(ano.avisos.some(x => /1º\/3\/2027/.test(x)));
+  assert.ok(perto(ano.receitaPeriodo, 12 * 120000, 1e-6));
+  // mês avulso de 2027 (meses = 1) segue a regra nova, como antes
+  assert.ok(cods(M.calcular(Object.assign({}, e, {meses: 1})).regimes.presumido).includes('CBS'));
 });

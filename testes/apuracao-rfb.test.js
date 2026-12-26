@@ -225,10 +225,15 @@ test('assistente: sem trecho relevante não chama a IA; modelo indisponível cai
   const W = await worker();
   const a = envIA('x');
   await comBase(async () => {
-    const r = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'zorbitron xablau quizumba'})}), a.env)).json();
+    // pergunta longa sem trecho: resposta pronta, sem gastar IA
+    const r = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'zorbitron xablau quizumba flimflam brontossauro zigurate quimera'})}), a.env)).json();
     const oi = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'Oi!'})}), a.env)).json();
-    assert.match(oi.resposta, /Margô/);
+    assert.ok(oi.resposta.length > 10 && oi.semBase);
     assert.ok(r.semBase); assert.strictEqual(a.chamadas.length, 0);
+    // conversa curta sem trecho: a IA responde com leveza, sem fontes e sem guardar na memória
+    const papo = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'zorbitron xablau'})}), a.env)).json();
+    assert.strictEqual(a.chamadas.length, 1); assert.ok(papo.semBase); assert.deepStrictEqual(papo.fontes, []); assert.ok(!papo.chave);
+    assert.match(a.chamadas[0].entrada.messages[0].content, /não afirme nenhuma regra/);
     const b = envIA('Resposta [1].', m => m.includes('gemma'));
     const r2 = await (await W.fetch(req('/assistente', {method: 'POST', body: JSON.stringify({pergunta: 'O que muda em 2027 com a CBS?'})}), b.env)).json();
     assert.strictEqual(r2.modelo, '@cf/zai-org/glm-4.7-flash');

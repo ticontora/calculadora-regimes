@@ -58,6 +58,9 @@
   function calcular(e) {
     const ano = e.ano || 2026;
     const meses = e.meses || 1;
+    // 2027 com mais de 2 meses: janeiro e fevereiro seguem as regras de 2026 (cobrança adiada para 1º/3/2027, STF 21/12/2026)
+    if (ano === 2027 && !e._parte && meses > 2 && P.MESES_REGRA_2026_EM_2027 > 0) return dividir2027(e, meses);
+    const anoC = e._parte === 'jan-fev' ? 2026 : ano; // ano das regras do consumo (CBS/IBS, PIS/COFINS, DAS)
     const R = Math.max(0, e.receita || 0);
     const cfg = P.ATIVIDADES[e.atividade] || P.ATIVIDADES.comercio;
     const antes = R * (e.margem || 0);
@@ -79,9 +82,9 @@
     const rotCpp = encargos ? 'CPP 20% + encargos ' + pct(encargos) : 'CPP patronal 20%';
     const formCpp = brl(folha) + ' × ' + (encargos ? pct(P.CPP + encargos) : '20%');
     const fundEnc = encargos ? '; RAT/FAP e terceiros informados' : '';
-    const ali = aliquotasCbsIbs(ano, e.referencia);
+    const ali = aliquotasCbsIbs(anoC, e.referencia);
     const t = ali.cbs + ali.ibs;
-    const reforma = ano >= P.INICIO_OPCAO_FORA_DAS;
+    const reforma = anoC >= P.INICIO_OPCAO_FORA_DAS;
     const fundTransicao = 'EC 132/2023, ADCT, arts. 125 a 129; LC 214/2025, arts. 343 a 348';
     const notaTransicao = trans > 0 ? ' (alíquota reduzida a ' + Math.round(fatorIcmsIss * 100) + '% em ' + ano + ')' : '';
 
@@ -101,7 +104,7 @@
       return {baseVenda, debito, credito, cbs, ibs};
     }
 
-    const out = {ano, meses, aliquotasCbsIbs: ali, regimes: {}, avisos: ano === 2027 && P.AVISO_2027 ? [P.AVISO_2027] : []};
+    const out = {ano, meses, aliquotasCbsIbs: ali, regimes: {}, avisos: ano === 2027 && !e._parte && P.AVISO_2027 ? [P.AVISO_2027] : []};
 
     /* ----- Simples Nacional ----- */
     let tabela = cfg.tabela;
@@ -111,7 +114,7 @@
       if (fatorR >= P.FATOR_R_MINIMO) tabela = 'servicos';
     }
     const rbt12 = R * 12;
-    const efe = tabela ? S.aliquotaEfetiva(rbt12, tabela, ano) : null;
+    const efe = tabela ? S.aliquotaEfetiva(rbt12, tabela, anoC) : null;
     out.anexo = !tabela ? cfg.anexo : (cfg.tabela === 'servicos5' && tabela === 'servicos'
       ? 'Anexo III (Fator R ' + Math.round(fatorR * 100) + '%)' : cfg.anexo);
     out.fatorR = fatorR;
@@ -121,7 +124,7 @@
       out.regimes.simples = {chave: 'simples', nome: NOMES.simples, elegivel: false, motivo};
       out.regimes.simplesFora = {chave: 'simplesFora', nome: NOMES.simplesFora, elegivel: false, motivo};
     } else {
-      const fatias = S.partilha(tabela, efe.indice, ano);
+      const fatias = S.partilha(tabela, efe.indice, anoC);
       const sexta = efe.indice === 5;
       const icmsFora = sexta && cfg.icms ? icmsLiquido : 0;
       const issFora = sexta && cfg.iss ? issValor : 0;
@@ -191,7 +194,8 @@
     const anual = receitaBruta * 12;
     const fracExcesso = anual > P.LC224.limiteAnual ? 1 - P.LC224.limiteAnual / anual : 0;
     const acrIR = P.acrescimoPresuncao(ano, 'IRPJ', meses);
-    const acrCS = P.acrescimoPresuncao(ano, 'CSLL', meses);
+    // LC 239/2026: o acréscimo de 20% da CSLL vale a partir de março de 2027; jan.–fev. ficam nos 10% da LC 224
+    const acrCS = e._parte === 'jan-fev' ? P.LC224.acrescimo : P.acrescimoPresuncao(ano, 'CSLL', meses);
     const pIR = cfg.pIR * (1 + acrIR * fracExcesso);
     const pCS = cfg.pCS * (1 + acrCS * fracExcesso);
     const baseIR = receitaBruta * pIR;
@@ -336,6 +340,44 @@
         return {chave: k, nome: NOMES[k], pago: R * meses, credito, liquido: R * meses - credito};
       }) : []
     };
+    return out;
+  }
+
+  // 2027 em duas partes: jan.–fev. nas regras de 2026 e mar.–dez. nas regras novas, somadas num resultado só
+  function dividir2027(e, meses) {
+    const nA = Math.min(P.MESES_REGRA_2026_EM_2027, meses);
+    const a = calcular(Object.assign({}, e, {meses: nA, _parte: 'jan-fev'}));
+    const b = calcular(Object.assign({}, e, {meses: meses - nA, _parte: 'mar-dez'}));
+    const out = Object.assign({}, b, {meses, regimes: {}, partes2027: {janFev: a, marDez: b},
+      avisos: ['Cobrança da CBS e do IBS a partir de 1º/3/2027 (acordo homologado pelo STF em 21/12/2026): janeiro e fevereiro calculados com as regras de 2026 (PIS/COFINS e DAS de 2026); março a dezembro com CBS e IBS.']});
+    out.receitaPeriodo = a.receitaPeriodo + b.receitaPeriodo;
+    out.lucroPeriodo = a.lucroPeriodo + b.lucroPeriodo;
+    const cab = t => ({etapa: t, formula: '', valor: null, fundamento: 'Acordo homologado pelo STF em 21/12/2026 (adiamento da cobrança para 1º/3/2027)', codigo: null, fixo: true, titulo: true});
+    ORDEM.forEach(k => {
+      let ra = a.regimes[k];
+      const rb = b.regimes[k];
+      // Simples Híbrido: sem CBS/IBS cobrados em jan.–fev., a empresa paga o DAS integral de 2026 nesses meses
+      if (k === 'simplesFora' && !ra.elegivel && ra.futuro && a.regimes.simples.elegivel) ra = a.regimes.simples;
+      if (!ra.elegivel || !rb.elegivel) { out.regimes[k] = !rb.elegivel ? rb : ra; return; }
+      const tributos = [];
+      [ra, rb].forEach(r => r.tributos.forEach(t => {
+        const x = tributos.find(y => y.codigo === t.codigo);
+        if (x) x.valor += t.valor; else tributos.push(Object.assign({}, t));
+      }));
+      const r = Object.assign({}, rb, {chave: k, nome: NOMES[k], tributos,
+        memoria: [cab('Janeiro e fevereiro de 2027: regras de 2026')].concat(ra.memoria, [cab('Março a dezembro de 2027: CBS e IBS cobrados')], rb.memoria)});
+      ['total', 'sobra', 'das', 'creditoComprador', 'irpjCsll'].forEach(c => {
+        if (typeof ra[c] === 'number' || typeof rb[c] === 'number') r[c] = (ra[c] || 0) + (rb[c] || 0);
+      });
+      r.efetiva = out.receitaPeriodo > 0 ? r.total / out.receitaPeriodo : 0;
+      if (ra.distribuicao && rb.distribuicao) {
+        r.distribuicao = Object.assign({}, rb.distribuicao);
+        ['distribuidoMes', 'retidoMes', 'irpfmMes', 'totalComDistribuicao', 'liquidoSociosMes'].forEach(c => { r.distribuicao[c] = (ra.distribuicao[c] || 0) + (rb.distribuicao[c] || 0); });
+      }
+      out.regimes[k] = r;
+    });
+    out.ranking = ORDEM.filter(k => out.regimes[k].elegivel).sort((x, y) => out.regimes[y].sobra - out.regimes[x].sobra);
+    out.comprador = Object.assign({}, b.comprador, {linhas: (b.comprador.linhas || []).map(l => Object.assign({}, l, {pago: l.pago + a.receitaPeriodo, liquido: l.liquido + a.receitaPeriodo}))});
     return out;
   }
 

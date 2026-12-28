@@ -1,6 +1,6 @@
 {
  "versao": 4,
- "geradoEm": "2026-12-26T19:26:37.767Z",
+ "geradoEm": "2026-12-28T20:10:37.231Z",
  "porFragmento": 40,
  "fatiasTermos": 64,
  "nDocs": 1778,
@@ -14,7 +14,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
    "trechos": 993,
    "hash": "7fd829d6",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -26,7 +26,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm",
    "trechos": 109,
    "hash": "5d59583f",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -38,7 +38,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm",
    "trechos": 460,
    "hash": "883e2019",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -50,7 +50,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm",
    "trechos": 33,
    "hash": "76bdcf0c",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -62,7 +62,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp238.htm",
    "trechos": 15,
    "hash": "03e9ec63",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -74,7 +74,7 @@
    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp239.htm",
    "trechos": 27,
    "hash": "1041471e",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -86,7 +86,7 @@
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/faq.html",
    "trechos": 13,
    "hash": "ada1b5ad",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:18:58.409Z",
    "erro": null
   },
@@ -98,7 +98,7 @@
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/credito.html",
    "trechos": 21,
    "hash": "b0536812",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -110,7 +110,7 @@
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/debito.html",
    "trechos": 19,
    "hash": "7e9d116a",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -122,7 +122,7 @@
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/gerar-darf-ad.html",
    "trechos": 19,
    "hash": "1a852fc7",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -134,7 +134,7 @@
    "url": "https://docs.receitafederal.gov.br/apuracao-cbs/gerar-darf-contrib.html",
    "trechos": 19,
    "hash": "08c8bc40",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-23T02:20:35.697Z",
    "erro": null
   },
@@ -146,7 +146,7 @@
    "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
    "trechos": 3,
    "hash": "c4b4e8f3",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-26T19:26:37.767Z",
    "erro": null
   },
@@ -158,7 +158,7 @@
    "url": "https://cgibs.gov.br/comite-gestor-do-ibs-e-receita-federal-emitem-comunicado-conjunto-sobre-adiamento-da-reforma-tributaria",
    "trechos": 8,
    "hash": "cba52be1",
-   "verificadoEm": "2026-12-26T19:26:37.767Z",
+   "verificadoEm": "2026-12-28T20:10:37.231Z",
    "alteradoEm": "2026-12-26T19:26:37.767Z",
    "erro": null
   }
